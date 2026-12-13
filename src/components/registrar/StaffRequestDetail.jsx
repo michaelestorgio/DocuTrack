@@ -10,6 +10,7 @@ import { correctionReasons, requestStages, staffStatuses } from "../../data.js";
 import { useStaffRequests, useRequestsState, setRequestStatus, sendPaymentInfo, rejectReceipt } from "./staffStore.js";
 import { trashRequest } from "./recycleStore.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
+import { loadSavedGcash, saveGcash } from "./savedGcash.js";
 import RequestChat from "../shared/RequestChat.jsx";
 import { useRequestHistory, stageDates, whenLabel } from "./historyStore.js";
 import { attachmentName, hasStoredAttachment, attachmentLink, isGcash, totalLabel } from "./requestsApi.js";
@@ -39,6 +40,8 @@ export default function StaffRequestDetail({ reference }) {
   const [paying, setPaying] = useDraft(`paying-${reference}`, false); // GCash details form
   const [gName, setGName] = useDraft(`gName-${reference}`, "");
   const [gNumber, setGNumber] = useDraft(`gNumber-${reference}`, "");
+  const [remember, setRemember] = useState(true); // save the GCash details to my account
+  const [checking, setChecking] = useState(false); // confirm the GCash details
   const [rejecting, setRejecting] = useDraft(`rejecting-${reference}`, false); // "send the receipt back" form
   const [rejectNote, setRejectNote] = useDraft(`rejectNote-${reference}`, "");
 
@@ -83,16 +86,32 @@ export default function StaffRequestDetail({ reference }) {
     setBusy(false);
     return finish(res, updating ? "GCash details updated." : "Status changed to Awaiting payment.");
   };
-  const openPaymentForm = () => {
+  const openPaymentForm = async () => {
     setGName(r.gcashName || "");
     setGNumber(r.gcashNumber || "");
     setPaying(true);
     setAsking(false);
     setRejecting(false);
+    // nothing sent for this request yet, so fill in my saved details
+    if (r.gcashName || r.gcashNumber) return;
+    const saved = await loadSavedGcash();
+    setGName((current) => current || saved.name);
+    setGNumber((current) => current || saved.number);
   };
-  const submitPayment = async (e) => {
+  // double-check the details before anything is sent
+  const submitPayment = (e) => {
     e.preventDefault();
-    if (await requestPayment(gName.trim(), gNumber.trim())) setPaying(false);
+    if (gName.trim() && gNumber.trim()) setChecking(true);
+  };
+  const confirmPayment = async () => {
+    setChecking(false);
+    const name = gName.trim();
+    const number = gNumber.trim();
+    if (!(await requestPayment(name, number))) return;
+    setPaying(false);
+    if (remember && !(await saveGcash(name, number))) {
+      setMessage((current) => `${current} Your GCash details could not be saved for next time.`);
+    }
   };
   const submitReject = async (e) => {
     e.preventDefault();
@@ -366,6 +385,10 @@ export default function StaffRequestDetail({ reference }) {
                   placeholder="e.g. 0917 123 4567"
                   className="mt-1.5 w-full rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
                 />
+                <label className="mt-4 flex cursor-pointer items-center gap-3 text-sm">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 shrink-0 rounded accent-accent" />
+                  Save this name and number for next time
+                </label>
                 <p className="mt-3 text-xs text-fg/70">
                   {r.status === "Awaiting payment"
                     ? `We email the new details to ${r.email || "the requester (no email on file)"}.`
@@ -467,6 +490,23 @@ export default function StaffRequestDetail({ reference }) {
           </aside>
         )}
       </div>
+      {checking && r && (
+        <ConfirmDialog
+          title="Are these GCash details correct?"
+          confirmLabel="Yes, send"
+          confirmDisabled={busy}
+          onConfirm={confirmPayment}
+          onClose={() => setChecking(false)}
+        >
+          <p>
+            Account name: <strong className="break-words text-fg">{gName.trim()}</strong>
+          </p>
+          <p>
+            GCash number: <strong className="break-words text-fg">{gNumber.trim()}</strong>
+          </p>
+          <p>These will be sent to {r.email || "the requester (no email on file)"}.</p>
+        </ConfirmDialog>
+      )}
       {deleting && r && (
         <ConfirmDialog title="Move this request to the recycle bin?" confirmLabel="Move to recycle bin" onConfirm={confirmDelete} onClose={() => setDeleting(false)}>
           <p>

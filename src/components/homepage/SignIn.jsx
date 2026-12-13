@@ -73,8 +73,11 @@ export default function SignIn() {
     <div className="min-h-[100dvh] bg-ink text-fg lg:grid lg:h-[100dvh] lg:grid-cols-2 lg:grid-rows-1 lg:overflow-hidden">
       {/* Left: brand panel (desktop only) */}
       <aside className="band band-a grain relative isolate hidden overflow-x-hidden overflow-y-auto px-14 lg:flex lg:min-h-0 lg:flex-col lg:justify-between lg:gap-6" style={{ paddingBlock: v(1, 4, 2.5) }}>
-        <div className="glow pointer-events-none absolute -left-32 top-1/4 -z-10 h-[460px] w-[460px] rounded-full bg-blob1/20 blur-[140px]" />
-        <div className="glow pointer-events-none absolute -bottom-32 right-0 -z-10 h-[420px] w-[420px] rounded-full bg-blob2/20 blur-[140px]" />
+        {/* clipped box, so the glows never add a scrollbar */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="glow absolute -left-32 top-1/4 h-[460px] w-[460px] rounded-full bg-blob1/20 blur-[140px]" />
+          <div className="glow absolute -bottom-32 right-0 h-[420px] w-[420px] rounded-full bg-blob2/20 blur-[140px]" />
+        </div>
 
         <a href="#top" className="flex w-fit items-center gap-3">
           <Logo className="h-10 w-auto" />

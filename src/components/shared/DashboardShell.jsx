@@ -223,7 +223,7 @@ export function DashboardShell({ active, children, nav = dashboard.nav, office =
       </aside>
 
       {/* Main */}
-      <main className="grain relative isolate min-w-0 overflow-hidden px-4 py-6 min-[420px]:px-6 min-[420px]:py-8 sm:px-10">
+      <main className="grain relative isolate min-w-0 overflow-hidden [overflow:clip] px-4 py-6 min-[420px]:px-6 min-[420px]:py-8 sm:px-10">
         {/* Glow blobs */}
         <div className="glow pointer-events-none absolute -left-32 -top-32 -z-10 h-[520px] w-[520px] rounded-full bg-blob1/25 blur-[140px]" />
         <div className="glow pointer-events-none absolute right-[-140px] top-[28%] -z-10 h-[480px] w-[480px] rounded-full bg-blob2/25 blur-[150px]" />

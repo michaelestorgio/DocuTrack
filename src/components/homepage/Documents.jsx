@@ -166,18 +166,18 @@ export default function Documents() {
         </div>
 
         {pages > 1 && (
-          <nav aria-label="More documents" className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+          <nav aria-label="More documents" className="mt-12 flex items-center justify-center gap-x-3 sm:gap-x-6">
             <button
               type="button"
               onClick={() => setPage(page - 1)}
               disabled={page === 0}
               aria-label="Previous documents"
-              className="group flex h-12 w-12 items-center justify-center rounded-full border border-fg/20 transition hover:border-accent/60 hover:bg-fg/[0.07] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-fg/20 disabled:hover:bg-transparent"
+              className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-fg/20 transition hover:border-accent/60 hover:bg-fg/[0.07] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-fg/20 disabled:hover:bg-transparent"
             >
               <Icon name="arrow" className="h-4 w-4 rotate-180 transition group-enabled:group-hover:-translate-x-0.5" />
             </button>
 
-            <div className="flex flex-col items-center gap-3">
+            <div className="flex min-w-0 flex-col items-center gap-3 text-center">
               {pages <= 8 ? (
                 <div className="flex items-center gap-2">
                   {Array.from({ length: pages }, (_, i) => (
@@ -206,7 +206,7 @@ export default function Documents() {
               onClick={() => setPage(page + 1)}
               disabled={page === pages - 1}
               aria-label="Next documents"
-              className="group flex h-12 w-12 items-center justify-center rounded-full border border-fg/20 transition hover:border-accent/60 hover:bg-fg/[0.07] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-fg/20 disabled:hover:bg-transparent"
+              className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-fg/20 transition hover:border-accent/60 hover:bg-fg/[0.07] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-fg/20 disabled:hover:bg-transparent"
             >
               <Icon name="arrow" className="h-4 w-4 transition group-enabled:group-hover:translate-x-0.5" />
             </button>

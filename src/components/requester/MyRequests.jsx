@@ -192,6 +192,12 @@ export default function MyRequests() {
                   <Badge tone={r.tone}>{r.status}</Badge>
                 </span>
                 <span className="flex items-center justify-self-end gap-3">
+                  <a
+                    href={`#request-${r.ref}`}
+                    className="border-b-2 border-accent pb-1 px-3 text-sm font-semibold hover:text-accent"
+                  >
+                    {r.status === "Action needed" ? "Fix now" : "View"}
+                  </a>
                   {canCancel(r.status) && (
                     <button
                       type="button"
@@ -201,12 +207,6 @@ export default function MyRequests() {
                       Cancel
                     </button>
                   )}
-                  <a
-                    href={`#request-${r.ref}`}
-                    className="border-b-2 border-accent pb-1 px-3 text-sm font-semibold hover:text-accent"
-                  >
-                    {r.status === "Action needed" ? "Fix now" : "View"}
-                  </a>
                   {r.status === "Completed" &&
                     (r.rated ? (
                       <span className="rounded-full bg-leaf/20 px-4 py-1.5 text-sm font-semibold">Rated</span>
@@ -239,14 +239,14 @@ export default function MyRequests() {
                   {copiesLabel(r.copies)} &middot; Filed {r.filed}
                 </span>
                 <span className="flex items-center gap-4">
+                  <a href={`#request-${r.ref}`} className="border-b-2 border-accent font-semibold text-fg">
+                    {r.status === "Action needed" ? "Fix now" : "View"}
+                  </a>
                   {canCancel(r.status) && (
                     <button type="button" onClick={() => setCancelling(r)} className="font-semibold text-red-500">
                       Cancel
                     </button>
                   )}
-                  <a href={`#request-${r.ref}`} className="border-b-2 border-accent font-semibold text-fg">
-                    {r.status === "Action needed" ? "Fix now" : "View"}
-                  </a>
                   {r.status === "Completed" &&
                     (r.rated ? (
                       <span className="font-semibold text-fg/70">Rated</span>

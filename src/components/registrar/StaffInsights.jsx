@@ -145,7 +145,7 @@ function Timeline({ kind, label, current, total, names = [] }) {
   const currentRows = toRows({ ...zeros, ...Object.fromEntries(current.map((r) => [r.name, r.count])) });
 
   return (
-    <section aria-label={`${label} by school year`} className="glass mt-6 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8">
+    <section aria-label={`${label} by school year`} className="glass min-w-0 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8 xl:order-last xl:col-span-2">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow !text-[11px]">Timeline of records</p>
@@ -322,7 +322,6 @@ export default function StaffInsights({ overview }) {
     c.yearRows = c.rows;
     c.rows = overall(c.kind, c.rows);
   });
-  const active = cards.find((c) => c.kind === open);
 
   return (
     <section aria-label="Request insights" className="mt-8">
@@ -336,22 +335,23 @@ export default function StaffInsights({ overview }) {
         <NewYearControl total={yearTotal} />
       </div>
       <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {/* the timeline sits right under its card on small screens, below both cards on wide ones */}
         {cards.map((c) => (
-          <InsightCard
-            key={c.kind}
-            kind={c.kind}
-            label={c.label}
-            noun={c.noun}
-            icon={c.icon}
-            rows={c.rows}
-            total={overallTotal}
-            open={open === c.kind}
-            onToggle={() => setOpen(open === c.kind ? null : c.kind)}
-          />
+          <React.Fragment key={c.kind}>
+            <InsightCard
+              kind={c.kind}
+              label={c.label}
+              noun={c.noun}
+              icon={c.icon}
+              rows={c.rows}
+              total={overallTotal}
+              open={open === c.kind}
+              onToggle={() => setOpen(open === c.kind ? null : c.kind)}
+            />
+            {open === c.kind && <Timeline kind={c.kind} label={c.label} current={c.yearRows} total={yearTotal} names={offered[c.kind]} />}
+          </React.Fragment>
         ))}
       </div>
-
-      {active && <Timeline kind={active.kind} label={active.label} current={active.yearRows} total={yearTotal} names={offered[active.kind]} />}
     </section>
   );
 }

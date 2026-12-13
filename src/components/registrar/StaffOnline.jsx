@@ -1,0 +1,81 @@
+import React, { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase.js";
+import { errorText } from "./requestsApi.js";
+import { formatWhen } from "./recycleStore.js";
+import { useDraft } from "../../lib/useDraft.js";
+import StaffMessageDialog, { useStaffUnread } from "./StaffMessageDialog.jsx";
+
+// other registrar staff and if they are online
+// rows is null while loading
+export function useOnlineStaff() {
+  const [state, setState] = useState({ rows: null, error: "" });
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      if (!supabase || document.visibilityState !== "visible") return;
+      const { data, error } = await supabase.rpc("staff_online");
+      if (!live) return;
+      setState((s) => (error ? { ...s, error: errorText(error) } : { rows: data, error: "" }));
+    };
+    load();
+    const timer = setInterval(load, 20 * 1000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+  return state;
+}
+
+export default function StaffOnline({ rows, error }) {
+  const [unread, reloadUnread] = useStaffUnread();
+  // person whose chat is open. kept after refresh
+  const [chatId, setChatId] = useDraft("staff-chat-open", "");
+  const chatWith = rows?.find((s) => s.id === chatId) || null;
+  return (
+    <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
+      <p className="eyebrow !text-[11px]">Registrar staff</p>
+      <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
+      {error && <p className="mt-4 text-sm text-red-500" role="alert">{error}</p>}
+      {!rows ? (
+        !error && <p className="mt-6 text-sm text-fg/65" role="status">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="mt-6 text-sm text-fg/65" role="status">There are no other registrar staff accounts yet.</p>
+      ) : (
+        <ul className="mt-4">
+          {rows.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 py-4 last:border-b-0">
+              <div className="min-w-0">
+                <p className="font-semibold">{s.name}</p>
+                <p className="mt-1 break-words text-sm text-fg/65">{s.email}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setChatId(s.id)}
+                aria-label={`Message ${s.name}${unread.get(s.id) ? `, ${unread.get(s.id)} unread` : ""}`}
+                className="inline-flex items-center gap-2 rounded-full border border-accent/60 px-5 py-1.5 text-sm font-semibold text-accent transition hover:bg-accent/10"
+              >
+                Message
+                {unread.get(s.id) > 0 && (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold tabular-nums text-onbrand">{unread.get(s.id)}</span>
+                )}
+              </button>
+              <div className="flex flex-col items-end gap-1">
+                <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${s.online ? "bg-leaf/20 text-fg" : "bg-fg/10 text-fg/60"}`}>
+                  <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${s.online ? "bg-green-400" : "bg-fg/35"}`} />
+                  {s.online ? "Online" : "Offline"}
+                </span>
+                {!s.online && s.last_seen && <span className="text-xs text-fg/55">Last seen {formatWhen(s.last_seen)}</span>}
+              </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {chatWith && <StaffMessageDialog person={chatWith} onClose={() => setChatId("")} onRead={reloadUnread} />}
+    </section>
+  );
+}

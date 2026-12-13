@@ -1,0 +1,175 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { supabase } from "../../lib/supabase.js";
+import { useDraft } from "../../lib/useDraft.js";
+import { errorText } from "./requestsApi.js";
+import UnsendLink from "../shared/UnsendLink.jsx";
+
+const EVERY = 5 * 1000; // check for new messages every 5 seconds
+
+const when = (iso) =>
+  new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// unread count per staff member, for the Message badge
+export function useStaffUnread() {
+  const [counts, setCounts] = useState(() => new Map());
+  const load = useCallback(async () => {
+    if (!supabase || document.visibilityState !== "visible") return;
+    const { data, error } = await supabase.rpc("staff_unread_counts");
+    if (!error) setCounts(new Map((data || []).map((r) => [r.sender_id, Number(r.n)])));
+  }, []);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 20 * 1000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [load]);
+  return [counts, load];
+}
+
+// private chat with another staff member
+export default function StaffMessageDialog({ person, onClose, onRead }) {
+  const [messages, setMessages] = useState(null);
+  const [text, setText] = useDraft(`staff-chat-${person.id}`, "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const endRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const load = useCallback(async () => {
+    if (!supabase || document.visibilityState !== "visible") return;
+    const { data, error: failed } = await supabase.rpc("get_staff_messages", { p_with: person.id });
+    if (failed) {
+      setError((e) => e || (/get_staff_messages|does not exist|schema cache/i.test(failed.message || "") ? "Messaging is not set up yet. Run supabase/staff_messages.sql in Supabase." : errorText(failed)));
+      return setMessages((m) => m || []);
+    }
+    setMessages(data || []);
+    onRead?.(); // opening the chat marks messages as read
+  }, [person.id]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, EVERY);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // keep the newest message in view
+  const last = messages?.[messages.length - 1]?.id;
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [last, messages === null]);
+
+  const send = async (e) => {
+    e?.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    const { error: failed } = await supabase.rpc("send_staff_message", { p_to: person.id, p_body: text });
+    setBusy(false);
+    if (failed) return setError(errorText(failed));
+    setText("");
+    load();
+  };
+
+  const unsend = async (id) => {
+    const { error: failed } = await supabase.rpc("unsend_staff_message", { p_id: id });
+    if (failed) return errorText(failed);
+    load();
+    return "";
+  };
+
+  // Enter sends, Shift+Enter is a new line
+  const onKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) send(e);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="staff-chat-title"
+        className="relative flex h-[min(36rem,calc(100dvh-2rem))] w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-fg/15 bg-ink text-fg shadow-2xl"
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-fg/10 px-6 py-5">
+          <div className="min-w-0">
+            <h2 id="staff-chat-title" className="truncate font-display text-xl font-semibold">{person.name}</h2>
+            <p className="mt-1 flex items-center gap-2 text-sm text-fg/65">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${person.online ? "bg-green-400" : "bg-fg/35"}`} />
+              {person.online ? "Online" : "Offline"} &middot; <span className="truncate">{person.email}</span>
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close chat" className="rounded-full border border-fg/25 px-4 py-1.5 text-sm font-semibold transition hover:border-fg/50">
+            Close
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4" aria-live="polite">
+          {messages === null ? (
+            <p className="text-sm text-fg/65" role="status">Loading…</p>
+          ) : messages.length === 0 ? (
+            <p className="mt-8 text-center text-sm text-fg/65" role="status">No messages yet. Say hello to {person.name.split(" ")[0]}.</p>
+          ) : (
+            <ul className="space-y-3">
+              {messages.map((m) => (
+                <li key={m.id} className={`flex flex-col ${m.mine ? "items-end" : "items-start"}`}>
+                  {m.unsent ? (
+                    <p className="max-w-[85%] rounded-2xl border border-dashed border-fg/25 px-4 py-3 text-sm italic text-fg/55">
+                      {m.mine ? "You unsent a message" : `${person.name.split(" ")[0]} unsent a message`}
+                    </p>
+                  ) : (
+                    <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${m.mine ? "bg-accent/15" : "bg-fg/10"}`}>{m.body}</p>
+                  )}
+                  <p className="mt-1 flex flex-wrap items-center justify-end gap-x-3 text-xs text-fg/55">
+                    <span>
+                      {m.mine ? "You" : person.name.split(" ")[0]} &middot; <time dateTime={m.at}>{when(m.at)}</time>
+                    </span>
+                    {m.mine && !m.unsent && <UnsendLink onUnsend={() => unsend(m.id)} />}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        <form onSubmit={send} className="shrink-0 border-t border-fg/10 px-6 py-4">
+          {error && <p className="mb-2 text-sm text-red-500" role="alert">{error}</p>}
+          <label htmlFor="staff-chat-text" className="sr-only">Your message to {person.name}</label>
+          <div className="flex items-end gap-3">
+            <textarea
+              id="staff-chat-text"
+              ref={inputRef}
+              rows={2}
+              maxLength={1000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder="Write a message (Enter to send)"
+              className="min-w-0 flex-1 resize-none rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
+            />
+            <button
+              type="submit"
+              disabled={busy || !text.trim()}
+              className="rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-onbrand transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "Sending…" : "Send"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body,
+  );
+}

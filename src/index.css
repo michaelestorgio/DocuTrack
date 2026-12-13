@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Four themes, ThemeToggle.jsx sets data-theme on html */
+:root[data-theme="light"] {
+  color-scheme: light; --ink: 242 247 241; --panel: 255 255 255; --fg: 15 61 41; --accent: 138 101 22; --leaf: 40 120 70;
+    --b1: 224 176 60; --b2: 240 207 110; --onbrand: 10 30 20; --tile: 15 61 41; --tilefg: 224 176 60; --blob1: 224 176 60; --blob2: 40 120 70;
+    --glass: rgba(255,255,255,.92); --glass-shadow: 0 1px 2px rgba(15,61,41,.05), 0 8px 24px rgba(15,61,41,.06); --grad-text: linear-gradient(90deg,#b8860b,#8a6516); --grain: .03; --glow: .3;
+    --band-a: 15 61 41; --band-b: 11 46 31;
+}
+:root[data-theme="dark-gold"] {
+  color-scheme: dark; --ink: 10 14 12; --panel: 18 24 21; --fg: 255 255 255; --accent: 224 176 60; --leaf: 185 214 92;
+    --b1: 224 176 60; --b2: 185 214 92; --onbrand: 10 14 12; --tile: 224 176 60; --tilefg: 10 14 12; --blob1: 224 176 60; --blob2: 185 214 92;
+    --glass: rgba(255,255,255,.04); --glass-shadow: none; --grad-text: linear-gradient(90deg,#e0b03c,#b9d65c); --grain: .18; --glow: 1;
+    --band-a: 10 14 12; --band-b: 18 24 21;
+}
+:root[data-theme="dark-green"] {
+  color-scheme: dark; --ink: 10 14 12; --panel: 18 24 21; --fg: 255 255 255; --accent: 120 214 150; --leaf: 140 220 110;
+    --b1: 46 170 100; --b2: 185 214 92; --onbrand: 8 20 14; --tile: 46 170 100; --tilefg: 8 20 14; --blob1: 16 185 129; --blob2: 140 220 110;
+    --glass: rgba(255,255,255,.04); --glass-shadow: none; --grad-text: linear-gradient(90deg,#4fc98a,#b9d65c); --grain: .18; --glow: 1;
+    --band-a: 10 14 12; --band-b: 18 24 21;
+}
+:root,
+:root[data-theme="gold-green"] {
+  color-scheme: dark; --ink: 9 33 23; --panel: 14 48 33; --fg: 255 255 255; --accent: 224 176 60; --leaf: 129 199 132;
+    --b1: 224 176 60; --b2: 240 207 110; --onbrand: 10 14 12; --tile: 15 61 41; --tilefg: 224 176 60; --blob1: 224 176 60; --blob2: 129 199 132;
+    --glass: rgba(255,255,255,.05); --glass-shadow: none; --grad-text: linear-gradient(90deg,#e0b03c,#f0cf6e); --grain: .18; --glow: 1;
+    --band-a: 15 61 41; --band-b: 11 46 31;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-ink font-sans text-fg antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+}
+
+@layer components {
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--grain);
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-accent;
+  }
+
+  .glass {
+    border: 1px solid rgb(var(--fg) / 0.1);
+    background: var(--glass);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .glow {
+    opacity: var(--glow);
+  }
+
+  .grad-text {
+    background-image: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-3 rounded-full bg-brand-gradient px-7 py-3.5 text-sm font-semibold text-onbrand transition hover:brightness-110;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center rounded-full border border-fg/30 px-7 py-3.5 text-sm font-semibold text-fg transition hover:border-fg/60 hover:bg-fg/5;
+  }
+
+  /* Green band uses dark colors in light themes */
+  :root:not([data-theme]) .band,
+  :root[data-theme="light"] .band,
+  :root[data-theme="gold-green"] .band {
+    --ink: 15 61 41; --panel: 11 46 31; --fg: 255 255 255; --accent: 224 176 60; --leaf: 129 199 132;
+    --b1: 224 176 60; --b2: 240 207 110; --onbrand: 10 14 12; --blob1: 224 176 60; --blob2: 129 199 132;
+    --glass: rgba(255,255,255,.06); --glass-shadow: none; --grad-text: linear-gradient(90deg,#e0b03c,#f0cf6e);
+    --grain: .18; --glow: 1;
+    color: #fff;
+  }
+  .band-a { background-color: rgb(var(--band-a)); }
+  .band-b { background-color: rgb(var(--band-b)); }
+  .swatch { transition: transform .15s ease, box-shadow .15s ease; }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px rgb(var(--ink)), 0 0 0 4px rgb(var(--accent)); }
+}
+
+/* Scrollbars follow the theme colors. Firefox just gets a thin bar. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+html::-webkit-scrollbar-track {
+  background: rgb(var(--ink));
+  box-shadow: inset 1px 0 0 rgb(var(--fg) / 0.08);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgb(var(--b1) / 0.8), rgb(var(--b2) / 0.8));
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(90deg, rgb(var(--b1) / 0.8), rgb(var(--b2) / 0.8));
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--b1));
+  filter: brightness(1.08);
+}
+::-webkit-scrollbar-thumb:active {
+  filter: brightness(0.92);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--b1) / 0.85) transparent;
+  }
+  html {
+    scrollbar-color: rgb(var(--b1)) rgb(var(--ink));
+  }
+}

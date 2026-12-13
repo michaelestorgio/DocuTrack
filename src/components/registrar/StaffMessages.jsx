@@ -7,7 +7,6 @@ import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeader } from "./StaffParts.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
 import { errorText } from "./requestsApi.js";
-import { useOnlineStaff } from "./StaffOnline.jsx";
 import StaffMessageDialog from "./StaffMessageDialog.jsx";
 
 const ROLE = { staff: "Registrar", superadmin: "Superadmin", student: "Student", alumni: "Alumni" };
@@ -22,11 +21,49 @@ const FILTERS = [
   { id: "staff", label: "From staff" },
 ];
 
+// tabs in "Start a message"
+const GROUPS = [
+  { role: "staff", label: "Registrars", empty: "There are no other registrar accounts to message yet." },
+  { role: "superadmin", label: "Superadmins", empty: "There are no other superadmin accounts to message yet." },
+];
+
+// registrars and superadmins you can message, rows is null while loading
+// uses message_contacts() in supabase/message_contacts.sql
+function useContacts() {
+  const [state, setState] = useState({ rows: null, error: "" });
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      if (!supabase || document.visibilityState !== "visible") return;
+      const { data, error } = await supabase.rpc("message_contacts");
+      if (!live) return;
+      setState((s) =>
+        error
+          ? {
+              ...s,
+              error: /message_contacts|does not exist|schema cache/i.test(error.message || "") ? "The contact list is not set up yet. Run supabase/message_contacts.sql in Supabase." : errorText(error),
+            }
+          : { rows: data, error: "" },
+      );
+    };
+    load();
+    const timer = setInterval(load, 20 * 1000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+  return state;
+}
+
 // all messages sent to this account in one place
 // uses staff_inbox() in supabase/staff_messages.sql
 export default function StaffMessages() {
   const ws = getWorkspace();
-  const online = useOnlineStaff();
+  const contacts = useContacts();
+  const [group, setGroup] = useDraft("message-group", "staff");
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [filter, setFilter] = useDraft("filter", "all");
   const [query, setQuery] = useDraft("search", "");
@@ -104,7 +141,11 @@ export default function StaffMessages() {
   const paged = usePaged(rows, `${filter}|${query}`, 5, "page-messages");
 
   // who the chat is with. use Online staff if found, else the inbox
-  const others = online.rows || [];
+  const others = contacts.rows || [];
+  const current = GROUPS.find((g) => g.role === group) || GROUPS[0];
+  const shownContacts = others.filter((c) => c.role === current.role);
+  // unread messages per tab, so none get missed in the hidden one
+  const unreadIn = (role) => (state.data?.people || []).filter((p) => p.role === role).reduce((n, p) => n + Number(p.unread || 0), 0);
   const chatWith =
     others.find((s) => s.id === chatId) ||
     (chatId ? (() => { const p = state.data?.people?.find((x) => x.id === chatId); return p ? { id: p.id, name: p.name, email: "", online: false } : null; })() : null);
@@ -126,14 +167,38 @@ export default function StaffMessages() {
       </StaffHeader>
 
       <section className="glass mt-8 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="new-message-title">
-        <h2 id="new-message-title" className="font-display text-xl font-semibold">Start a message</h2>
-        {online.rows === null ? (
-          <p className="mt-3 text-sm text-fg/65" role="status">Loading staff…</p>
-        ) : others.length === 0 ? (
-          <p className="mt-3 text-sm text-fg/65" role="status">There are no other staff accounts to message yet.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="new-message-title" className="font-display text-xl font-semibold">Start a message</h2>
+          <div role="group" aria-label="Who to message" className="flex gap-1 rounded-full bg-fg/[0.06] p-1">
+            {GROUPS.map((g) => (
+              <button
+                key={g.role}
+                type="button"
+                aria-pressed={current.role === g.role}
+                onClick={() => setGroup(g.role)}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                  current.role === g.role ? "bg-brand-gradient text-onbrand" : "text-fg/80 hover:text-fg"
+                }`}
+              >
+                {g.label}
+                {unreadIn(g.role) > 0 && (
+                  <span className="rounded-full bg-ink px-2 text-xs font-bold tabular-nums text-fg">
+                    {unreadIn(g.role)}
+                    <span className="sr-only"> unread</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+        {contacts.error && <p className="mt-3 text-sm text-red-500" role="alert">{contacts.error}</p>}
+        {contacts.rows === null ? (
+          !contacts.error && <p className="mt-3 text-sm text-fg/65" role="status">Loading…</p>
+        ) : shownContacts.length === 0 ? (
+          <p className="mt-3 text-sm text-fg/65" role="status">{current.empty}</p>
         ) : (
           <ul className="mt-4 flex flex-wrap gap-2">
-            {others.map((s) => (
+            {shownContacts.map((s) => (
               <li key={s.id}>
                 <button
                   type="button"

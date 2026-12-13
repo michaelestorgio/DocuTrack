@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
 import { useDraft } from "../../lib/useDraft.js";
 import { errorText } from "../registrar/requestsApi.js";
-import UnsendLink from "./UnsendLink.jsx";
+import MessageMenu from "./MessageMenu.jsx";
 
 // messages on a delayed request
 const EVERY = 10 * 1000; // check for new messages every 10 seconds
@@ -43,6 +43,9 @@ export default function RequestChat({ reference, staffView = false, card = false
   const [text, setText] = useDraft(`chat-${reference}`, "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // message being edited, kept apart from the unsent draft
+  const [editing, setEditing] = useState(null); // { id, ref, body }
+  const inputRef = useRef(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -73,6 +76,35 @@ export default function RequestChat({ reference, staffView = false, card = false
     return "";
   };
 
+  // ignore an edit left over from another request
+  const edit = editing?.ref === reference ? editing : null;
+  const value = edit ? edit.body : text;
+
+  const stopEdit = () => {
+    setEditing(null);
+    setError("");
+  };
+
+  const startEdit = (m) => {
+    setError("");
+    setEditing({ id: m.id, ref: reference, body: m.body });
+    inputRef.current?.focus();
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    if (!edit.body.trim()) return;
+    setBusy(true);
+    setError("");
+    const { error: failed } = await supabase.rpc("edit_request_message", { p_id: edit.id, p_body: edit.body });
+    setBusy(false);
+    if (failed) {
+      return setError(/edit_request_message|does not exist|schema cache/i.test(failed.message || "") ? "Editing is not set up yet." : errorText(failed));
+    }
+    setEditing(null);
+    load();
+  };
+
   const who = (m) => {
     if (m.mine) return "You";
     const role = ROLE[m.role] || m.role;
@@ -101,15 +133,16 @@ export default function RequestChat({ reference, staffView = false, card = false
                     {m.mine ? "You unsent a message" : `${who(m)} unsent a message`}
                   </p>
                 ) : (
-                  <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${m.mine ? "bg-accent/15" : "bg-fg/10"}`}>
-                    {m.body}
-                  </p>
+                  <div className={`flex max-w-[85%] items-center gap-1 ${edit?.id === m.id ? "rounded-2xl ring-2 ring-accent/50" : ""}`}>
+                    {m.mine && <MessageMenu onEdit={chat.canSend ? () => startEdit(m) : undefined} onUnsend={() => unsend(m.id)} />}
+                    <p className={`min-w-0 whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${m.mine ? "bg-accent/15" : "bg-fg/10"}`}>
+                      {m.body}
+                    </p>
+                  </div>
                 )}
-                <p className="mt-1 flex flex-wrap items-center justify-end gap-x-3 text-xs text-fg/55">
-                  <span>
-                    {who(m)} · <time dateTime={m.at}>{when(m.at)}</time>
-                  </span>
-                  {m.mine && !m.unsent && <UnsendLink onUnsend={() => unsend(m.id)} />}
+                <p className="mt-1 text-xs text-fg/55">
+                  {who(m)} · <time dateTime={m.at}>{when(m.at)}</time>
+                  {m.edited && !m.unsent && " · Edited"}
                 </p>
               </li>
             ))}
@@ -118,23 +151,33 @@ export default function RequestChat({ reference, staffView = false, card = false
       )}
 
       {chat.canSend ? (
-        <form onSubmit={send} className="mt-4">
+        <form onSubmit={edit ? saveEdit : send} className="mt-4">
+          {edit && (
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-accent">Editing message</span>
+              <button type="button" onClick={stopEdit} className="font-semibold text-fg/70 hover:underline">
+                Cancel
+              </button>
+            </div>
+          )}
           <label htmlFor="chat-text" className="sr-only">Your message</label>
           <textarea
             id="chat-text"
+            ref={inputRef}
             rows={3}
             maxLength={1000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            value={value}
+            onChange={(e) => (edit ? setEditing({ ...edit, body: e.target.value }) : setText(e.target.value))}
+            onKeyDown={(e) => e.key === "Escape" && edit && stopEdit()}
             placeholder="Write a message"
             className="w-full rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
           />
           <button
             type="submit"
-            disabled={busy || !text.trim()}
+            disabled={busy || !value.trim()}
             className="mt-3 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-onbrand transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? "Sending…" : "Send message"}
+            {edit ? (busy ? "Saving…" : "Save changes") : busy ? "Sending…" : "Send message"}
           </button>
           {error && <p className="mt-2 text-sm text-red-500" role="alert">{error}</p>}
         </form>

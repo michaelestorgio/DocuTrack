@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "../../lib/supabase.js";
 import { useDraft } from "../../lib/useDraft.js";
 import { errorText } from "./requestsApi.js";
-import UnsendLink from "../shared/UnsendLink.jsx";
+import MessageMenu from "../shared/MessageMenu.jsx";
 
 const EVERY = 5 * 1000; // check for new messages every 5 seconds
 
@@ -36,6 +36,8 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
   const [text, setText] = useDraft(`staff-chat-${person.id}`, "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // message being edited, kept apart from the unsent draft
+  const [editing, setEditing] = useState(null); // { id, body }
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -88,9 +90,34 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
     return "";
   };
 
-  // Enter sends, Shift+Enter is a new line
+  const startEdit = (m) => {
+    setError("");
+    setEditing({ id: m.id, body: m.body });
+    inputRef.current?.focus();
+  };
+
+  const saveEdit = async (e) => {
+    e?.preventDefault();
+    if (!editing.body.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    const { error: failed } = await supabase.rpc("edit_staff_message", { p_id: editing.id, p_body: editing.body });
+    setBusy(false);
+    if (failed) {
+      return setError(/edit_staff_message|does not exist|schema cache/i.test(failed.message || "") ? "Editing is not set up yet. Run supabase/edit_staff_message.sql in Supabase." : errorText(failed));
+    }
+    setEditing(null);
+    load();
+  };
+
+  // Enter sends, Shift+Enter is a new line, Esc cancels an edit
   const onKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) send(e);
+    if (e.key === "Enter" && !e.shiftKey) (editing ? saveEdit : send)(e);
+    if (e.key === "Escape" && editing) {
+      e.stopPropagation();
+      setEditing(null);
+      setError("");
+    }
   };
 
   return createPortal(
@@ -129,13 +156,14 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
                       {m.mine ? "You unsent a message" : `${person.name.split(" ")[0]} unsent a message`}
                     </p>
                   ) : (
-                    <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${m.mine ? "bg-accent/15" : "bg-fg/10"}`}>{m.body}</p>
+                    <div className={`flex max-w-[85%] items-center gap-1 ${editing?.id === m.id ? "rounded-2xl ring-2 ring-accent/50" : ""}`}>
+                      {m.mine && <MessageMenu onEdit={() => startEdit(m)} onUnsend={() => unsend(m.id)} />}
+                      <p className={`min-w-0 whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm ${m.mine ? "bg-accent/15" : "bg-fg/10"}`}>{m.body}</p>
+                    </div>
                   )}
-                  <p className="mt-1 flex flex-wrap items-center justify-end gap-x-3 text-xs text-fg/55">
-                    <span>
-                      {m.mine ? "You" : person.name.split(" ")[0]} &middot; <time dateTime={m.at}>{when(m.at)}</time>
-                    </span>
-                    {m.mine && !m.unsent && <UnsendLink onUnsend={() => unsend(m.id)} />}
+                  <p className="mt-1 text-xs text-fg/55">
+                    {m.mine ? "You" : person.name.split(" ")[0]} &middot; <time dateTime={m.at}>{when(m.at)}</time>
+                    {m.edited && !m.unsent && <> &middot; Edited</>}
                   </p>
                 </li>
               ))}
@@ -144,8 +172,16 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={send} className="shrink-0 border-t border-fg/10 px-6 py-4">
+        <form onSubmit={editing ? saveEdit : send} className="shrink-0 border-t border-fg/10 px-6 py-4">
           {error && <p className="mb-2 text-sm text-red-500" role="alert">{error}</p>}
+          {editing && (
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-accent">Editing message</span>
+              <button type="button" onClick={() => { setEditing(null); setError(""); }} className="font-semibold text-fg/70 hover:underline">
+                Cancel
+              </button>
+            </div>
+          )}
           <label htmlFor="staff-chat-text" className="sr-only">Your message to {person.name}</label>
           <div className="flex items-end gap-3">
             <textarea
@@ -153,18 +189,18 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
               ref={inputRef}
               rows={2}
               maxLength={1000}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              value={editing ? editing.body : text}
+              onChange={(e) => (editing ? setEditing({ ...editing, body: e.target.value }) : setText(e.target.value))}
               onKeyDown={onKeyDown}
               placeholder="Write a message (Enter to send)"
               className="min-w-0 flex-1 resize-none rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
             />
             <button
               type="submit"
-              disabled={busy || !text.trim()}
+              disabled={busy || !(editing ? editing.body : text).trim()}
               className="rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-onbrand transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy ? "Sending…" : "Send"}
+              {editing ? (busy ? "Saving…" : "Save") : busy ? "Sending…" : "Send"}
             </button>
           </div>
         </form>

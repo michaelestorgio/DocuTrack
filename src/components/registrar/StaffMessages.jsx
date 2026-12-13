@@ -18,7 +18,8 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "todo", label: "Unread or needs reply" },
   { id: "requesters", label: "From requesters" },
-  { id: "staff", label: "From staff" },
+  { id: "staff", label: "From registrars" },
+  { id: "superadmin", label: "From superadmins" },
 ];
 
 // tabs in "Start a message"
@@ -115,7 +116,7 @@ export default function StaffMessages() {
     }));
     const fromPeople = (d.people || []).map((p) => ({
       key: `p-${p.id}`,
-      kind: "staff",
+      kind: p.role === "superadmin" ? "superadmin" : "staff",
       title: p.name,
       who: p.mine ? "You" : p.name,
       tag: ROLE[p.role] || "Staff",

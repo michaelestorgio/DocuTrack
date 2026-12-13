@@ -2,15 +2,15 @@ import React from "react";
 import Select from "./Select.jsx";
 
 // one dropdown instead of status tabs
-export default function StatusFilter({ filters, value, onChange, count }) {
+export default function StatusFilter({ filters, value, onChange, count, id = "status-filter", label = "Filter by status", width = "sm:w-72" }) {
   return (
-    <div className="w-full sm:w-72">
-      <label htmlFor="status-filter" className="sr-only">
-        Filter by status
+    <div className={`w-full ${width}`}>
+      <label htmlFor={id} className="sr-only">
+        {label}
       </label>
       <Select
-        id="status-filter"
-        name="status-filter"
+        id={id}
+        name={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         searchable={false}

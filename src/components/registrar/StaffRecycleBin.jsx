@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useSavedState } from "../../lib/useSavedState.js";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeader } from "./StaffParts.jsx";
+import StatusFilter from "../shared/StatusFilter.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { usePaged, Pager } from "../shared/Pager.jsx";
 import { useSelection, RowCheck, SelectBar, deleteSelectedClass } from "../shared/Selection.jsx";
@@ -112,24 +113,14 @@ export default function StaffRecycleBin() {
       <section className="glass mt-8 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="font-display text-3xl font-semibold">Deleted items</h2>
-          <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
-            {filters.map((f) => {
-              const on = filter === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilter(f.id)}
-                  className={`rounded-full border px-5 py-3 text-sm font-semibold tabular-nums transition ${
-                    on ? "border-transparent bg-brand-gradient text-onbrand" : "border-fg/20 hover:border-fg/45"
-                  }`}
-                >
-                  {f.label} &middot; {entries.filter(f.match).length}
-                </button>
-              );
-            })}
-          </div>
+          <StatusFilter
+            id="bin-type"
+            label="Filter by type"
+            filters={filters}
+            value={filter}
+            onChange={setFilter}
+            count={(id) => entries.filter(filters.find((f) => f.id === id).match).length}
+          />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

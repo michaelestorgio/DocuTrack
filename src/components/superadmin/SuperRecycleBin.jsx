@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useSavedState } from "../../lib/useSavedState.js";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeader } from "../registrar/StaffParts.jsx";
+import StatusFilter from "../shared/StatusFilter.jsx";
 import ConfirmDialog from "../registrar/ConfirmDialog.jsx";
 import { usePaged, Pager } from "../shared/Pager.jsx";
 import { useSelection, RowCheck, SelectBar, deleteSelectedClass } from "../shared/Selection.jsx";
@@ -113,6 +114,12 @@ export default function SuperRecycleBin() {
     setPurgingAll(false);
   };
 
+  const bins = [
+    { id: "registrar", label: "Deleted forever by the registrar", count: fromRegistrar.length },
+    { id: "mine", label: "Deleted by superadmins", count: mineEntries.length },
+    { id: "staffbin", label: "Registrar\u2019s recycle bin", count: registrarBin.length },
+  ];
+
   return (
     <DashboardShell active="Recycle bin" nav={ws.nav} office={ws.office} navLabel={ws.navLabel}>
       <StaffHeader eyebrow="Superadmin" title="Recycle bin">
@@ -129,24 +136,16 @@ export default function SuperRecycleBin() {
         />
       </StaffHeader>
 
-      <div role="group" aria-label="Choose a recycle bin" className="mt-6 flex flex-wrap gap-2">
-        {[
-          ["registrar", "Deleted forever by the registrar", fromRegistrar.length],
-          ["mine", "Deleted by superadmins", mineEntries.length],
-          ["staffbin", "Registrar’s recycle bin", registrarBin.length],
-        ].map(([id, label, count]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={view === id}
-            onClick={() => switchView(id)}
-            className={`rounded-full border px-6 py-3 text-sm font-semibold tabular-nums transition ${
-              view === id ? "border-transparent bg-brand-gradient text-onbrand" : "border-fg/20 hover:border-fg/45"
-            }`}
-          >
-            {label} &middot; {count}
-          </button>
-        ))}
+      <div className="mt-6">
+        <StatusFilter
+          id="bin-view"
+          label="Choose a recycle bin"
+          filters={bins}
+          value={view}
+          onChange={switchView}
+          count={(id) => bins.find((b) => b.id === id).count}
+          width="sm:w-96"
+        />
       </div>
 
       <p className="mt-6 max-w-2xl text-fg/70">
@@ -175,24 +174,14 @@ export default function SuperRecycleBin() {
       <section className="glass mt-8 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="font-display text-3xl font-semibold">{staffBin ? "Registrar’s recycle bin" : mine ? "Deleted by superadmins" : "Deleted forever by the registrar"}</h2>
-          <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
-            {filters.map((f) => {
-              const on = filter === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilter(f.id)}
-                  className={`rounded-full border px-5 py-3 text-sm font-semibold tabular-nums transition ${
-                    on ? "border-transparent bg-brand-gradient text-onbrand" : "border-fg/20 hover:border-fg/45"
-                  }`}
-                >
-                  {f.label} &middot; {entries.filter(f.match).length}
-                </button>
-              );
-            })}
-          </div>
+          <StatusFilter
+            id="bin-type"
+            label="Filter by type"
+            filters={filters}
+            value={filter}
+            onChange={setFilter}
+            count={(id) => entries.filter(filters.find((f) => f.id === id).match).length}
+          />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

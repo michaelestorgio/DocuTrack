@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { usePaged, Pager } from "../shared/Pager.jsx";
 import { supabase } from "../../lib/supabase.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
+import { clearFeedback } from "./recycleStore.js";
+import { getWorkspace } from "../superadmin/workspace.js";
 import { SERVICE_QUESTIONS, SYSTEM_QUESTIONS } from "../../lib/feedbackQuestions.js";
 
 const dateLabel = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -82,6 +85,10 @@ function Breakdown({ title, questions, averages }) {
 export default function StaffFeedback() {
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
 
+  const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [message, setMessage] = useState("");
+
   const load = async () => {
     if (!supabase) return setState({ status: "error", data: null, error: "Supabase is not set up." });
     const { data, error } = await supabase.rpc("feedback_summary");
@@ -104,20 +111,47 @@ export default function StaffFeedback() {
   // comments, newest first, four at a time
   const comments = data?.recent || [];
   const paged = usePaged(comments, comments.length, 4, "feedback-comments-page");
+  const responses = `${total} ${total === 1 ? "response" : "responses"}`;
+  const bin = getWorkspace().isSuper ? "superadmins\u2019 recycle bin" : "recycle bin";
+
+  const clear = async () => {
+    setClearing(true);
+    const res = await clearFeedback();
+    setClearing(false);
+    setConfirming(false);
+    setMessage(res.error || `Feedback cleared. You can restore it from the ${bin}.`);
+    load();
+  };
 
   return (
+    <>
     <section aria-labelledby="feedback-heading" className="glass mt-8 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-3">
         <div>
           <p className="eyebrow !text-[11px]">What requesters say</p>
           <h2 id="feedback-heading" className="mt-2 font-display text-3xl font-semibold">User feedback</h2>
         </div>
         {status === "ready" && (
-          <p className="text-sm text-fg/65 tabular-nums">
-            <span className="font-semibold text-fg">{total}</span> {total === 1 ? "response" : "responses"}
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-sm text-fg/65 tabular-nums">
+              <span className="font-semibold text-fg">{total}</span> {total === 1 ? "response" : "responses"}
+            </p>
+            {total > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="rounded-full border border-red-500/50 px-4 py-1.5 text-sm font-semibold text-red-500 transition hover:bg-red-500/10"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         )}
       </div>
+
+      <p className="text-sm text-accent" role="status" aria-live="polite">
+        {message}
+      </p>
 
       {status === "loading" && <p className="mt-6 text-sm text-fg/65" role="status">Loading feedback…</p>}
       {status === "error" && (
@@ -171,5 +205,20 @@ export default function StaffFeedback() {
         </>
       )}
     </section>
+    {/* outside the section, so the dialog covers the whole screen */}
+    {confirming && (
+      <ConfirmDialog
+        title="Clear all feedback?"
+        confirmLabel="Yes, clear"
+        confirmDisabled={clearing}
+        onConfirm={clear}
+        onClose={() => setConfirming(false)}
+      >
+        <p>
+          All <strong className="text-fg">{responses}</strong>, including ratings and comments, will be moved to the {bin}. You can restore them from there.
+        </p>
+      </ConfirmDialog>
+    )}
+    </>
   );
 }

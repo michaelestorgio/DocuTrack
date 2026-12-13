@@ -58,6 +58,7 @@ export const kindLabel = {
   documents: "Document option",
   purposes: "Purpose option",
   payments: "Payment method option",
+  feedback: "User feedback",
 };
 
 const stamp = () => ({
@@ -204,8 +205,49 @@ export async function loadRequestBins() {
     const rows = own.rows.map((row) => requestEntry(fromRow(row), binInfo(row)));
     emitOwn([...rows, ...ownEntries.filter((e) => e.kind !== "request")].sort(byTime("deletedAt")));
   }
-  const accountError = (await loadAccountBins()) || (await loadYearBins()) || (await loadOptionBins());
+  const accountError = (await loadAccountBins()) || (await loadYearBins()) || (await loadOptionBins()) || (await loadFeedbackBins());
   return reg.error || sup.error || own.error || accountError;
+}
+
+// cleared feedback from the server, one entry for each clear
+async function loadFeedbackBins() {
+  if (!supabase) return "Supabase is not set up.";
+  const { data, error } = await supabase.rpc("deleted_feedback");
+  if (error) return error.message;
+  const toEntry = (r) => ({
+    id: `feedback:${r.clear_id}`, kind: "feedback", index: 0,
+    item: { id: r.clear_id, total: r.total },
+    title: "Cleared user feedback",
+    detail: `${r.total} ${Number(r.total) === 1 ? "response" : "responses"}`,
+    deletedAt: r.deleted_at,
+    deletedBy: { name: r.by_name ?? "Unknown", id: r.by_id ?? "not recorded" },
+    ...(r.purged_at ? { purgedAt: r.purged_at, purgedBy: { name: r.purged_by_name ?? "Unknown", id: r.purged_by_id ?? "not recorded" } } : {}),
+  });
+  const merge = (list, found, key) =>
+    [...found.map(toEntry), ...list.filter((e) => e.kind !== "feedback")]
+      .sort((a, b) => new Date(b[key]) - new Date(a[key]));
+  const rest = data.filter((r) => !r.purged_at);
+  emit(merge(entries, rest.filter((r) => !r.by_superadmin), "deletedAt"));
+  emitOwn(merge(ownEntries, rest.filter((r) => r.by_superadmin), "deletedAt"));
+  if (getWorkspace().isSuper) emitSuper(merge(superEntries, data.filter((r) => r.purged_at), "purgedAt"));
+  return "";
+}
+
+// restore, purge, send_back or erase cleared feedback, then reload
+async function saveFeedback(action, list) {
+  const ids = list.filter((e) => e.kind === "feedback").map((e) => e.item.id);
+  if (!ids.length) return;
+  const { error } = await callRpc("feedback_bin_action", { p_action: action, p_ids: ids });
+  if (error) window.alert(error);
+  await loadFeedbackBins();
+}
+
+// move all current feedback to the bin. returns { count } or { error }
+export async function clearFeedback() {
+  const { data, error } = await callRpc("clear_feedback");
+  if (error) return { error };
+  await loadFeedbackBins();
+  return { count: data };
 }
 
 // move a student or alumni account to the bin
@@ -338,7 +380,8 @@ export function restoreEntry(id, { defer = false } = {}) {
     if (ok) retagRequests({ refs: e.openYear.refs, to: e.openYear.year });
   } else
   ok =
-    e.kind === "request" ? insertRequest(e.item)
+    e.kind === "feedback" ? true // only the server holds feedback
+    : e.kind === "request" ? insertRequest(e.item)
     : e.kind === "account" ? insertAccount(e.item, e.index)
     : e.kind === "schoolYear" ? insertYear(e.item)
     : insertOption(e.kind, e.item, e.index);
@@ -363,6 +406,7 @@ export function restoreEntry(id, { defer = false } = {}) {
   if (e.kind === "schoolYear") saveYear(e.openYear ? "restore_open_school_year" : "restore_school_year", e.item.year);
   if (e.kind === "request") saveRequests(own ? "superadmin_restore_own_requests" : "staff_restore_requests", [e.item.ref]);
   if (OPTION_KINDS.includes(e.kind)) saveOptions("restore_options", [e.item.id]);
+  saveFeedback("restore", [e]);
   return { ok: true, entry: e };
 }
 
@@ -386,6 +430,7 @@ export function restoreMany(ids) {
     saveRequests(own ? "superadmin_restore_own_requests" : "staff_restore_requests", refs);
   }
   saveOptions("restore_options", restored.filter((r) => OPTION_KINDS.includes(r.entry.kind)).map((r) => r.entry.item.id));
+  saveFeedback("restore", restored.map((r) => r.entry));
   (async () => {
     // school years are restored one by one
     for (const r of restored.filter((r) => r.entry.kind === "schoolYear")) {
@@ -405,6 +450,7 @@ export function sendBackManyToRegistrar(ids) {
   saveRequests("superadmin_restore_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
   saveOptions("send_back_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
   sendBackOthers(list);
+  saveFeedback("send_back", list);
   return { restored: list, failed: [] };
 }
 
@@ -448,6 +494,7 @@ export function purgeMany(ids) {
   saveRequests("staff_purge_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
   saveOptions("purge_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
   purgeOthers(list);
+  saveFeedback("purge", list);
 }
 
 // superadmin puts an item back in the registrar's bin
@@ -460,6 +507,7 @@ export function sendBackToRegistrar(id) {
   if (e.kind === "request") saveRequests("superadmin_restore_requests", [e.item.ref]);
   if (OPTION_KINDS.includes(e.kind)) saveOptions("send_back_options", [e.item.id]);
   sendBackOthers([e]);
+  saveFeedback("send_back", [e]);
   return { ok: true, entry: e };
 }
 
@@ -497,6 +545,7 @@ export function purgeManyFromSuper(ids) {
   saveRequests("superadmin_delete_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
   saveOptions("erase_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
   eraseOthers(list);
+  saveFeedback("erase", list);
 }
 
 // delete forever in the superadmins' bin
@@ -510,6 +559,7 @@ export function purgeManyOwn(ids) {
   saveRequests("superadmin_delete_own_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
   saveOptions("erase_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
   eraseOthers(list);
+  saveFeedback("erase", list);
 }
 
 export const formatWhen = (iso) =>

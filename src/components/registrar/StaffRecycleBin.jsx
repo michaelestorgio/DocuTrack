@@ -14,7 +14,8 @@ const filters = [
   { id: "request", label: "Requests", match: (e) => e.kind === "request" },
   { id: "account", label: "Accounts", match: (e) => e.kind === "account" },
   { id: "year", label: "School years", match: (e) => e.kind === "schoolYear" },
-  { id: "option", label: "Options", match: (e) => e.kind !== "request" && e.kind !== "schoolYear" && e.kind !== "account" },
+  { id: "option", label: "Options", match: (e) => !["request", "schoolYear", "account", "feedback"].includes(e.kind) },
+  { id: "feedback", label: "Feedback", match: (e) => e.kind === "feedback" },
 ];
 
 export default function StaffRecycleBin() {

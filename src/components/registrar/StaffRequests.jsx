@@ -14,6 +14,7 @@ import { trashRequest, trashRequests } from "./recycleStore.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { useSelection, checkboxClass } from "../shared/Selection.jsx";
 import { markRequestsSeen } from "./newRequestsStore.js";
+import { totalLabel } from "./requestsApi.js";
 import { useNeedsReply } from "../shared/RequestChat.jsx";
 
 const cols = "grid-cols-[1.75rem_1.1fr_1.4fr_1.8fr_0.6fr_1.2fr_1fr]";
@@ -207,7 +208,7 @@ export default function StaffRequests() {
                 </span>
                 <span className="min-w-0">
                   <span className="block font-medium">{r.doc}</span>
-                  <span className="block text-sm text-fg/60">{copiesLabel(r.copies)}</span>
+                  <span className="block text-sm text-fg/60">{copiesLabel(r.copies)} &middot; {totalLabel(r.total)}</span>
                 </span>
                 <span className="text-fg/70">{r.filed}</span>
                 <span className="flex flex-col items-start gap-2">
@@ -247,7 +248,7 @@ export default function StaffRequests() {
               </div>
               <p className="mt-2 font-medium">{r.shortName} <span className="font-normal text-fg/60">&middot; {r.type}{r.studentNumber ? ` · ${r.studentNumber}` : ""}</span></p>
               <p className="text-sm text-fg/60">
-                {r.doc} &middot; {copiesLabel(r.copies)}
+                {r.doc} &middot; {copiesLabel(r.copies)} &middot; {totalLabel(r.total)}
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-fg/60">
                 <span>Filed {r.filed}</span>

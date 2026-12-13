@@ -6,7 +6,7 @@ import { loadNewRequestCount } from "./newRequestsStore.js";
 // changes go through database functions that check the role
 
 const COLUMNS =
-  "ref, student, student_id, student_number, student_short_name, type, email, doc, copies, purpose, payment, file, status, correction, school_year, filed_at, " +
+  "ref, student, student_id, student_number, student_short_name, type, email, doc, copies, total, purpose, payment, file, status, correction, school_year, filed_at, " +
   "deleted_at, deleted_by_name, deleted_by_id, purged_at, purged_by_name, purged_by_id, " +
   "gcash_name, gcash_number, receipt, receipt_at, payment_note, cancel_reason";
 const PAGE = 1000; // Supabase gives at most 1000 rows, so read in pages
@@ -24,6 +24,7 @@ export const fromRow = (row) => ({
   email: row.email,
   doc: row.doc,
   copies: row.copies,
+  total: row.total == null ? null : Number(row.total), // saved by the database when filed
   purpose: row.purpose,
   payment: row.payment,
   file: row.file,
@@ -39,6 +40,9 @@ export const fromRow = (row) => ({
   paymentNote: row.payment_note || "",
   cancelReason: row.cancel_reason || "",
 });
+
+// saved total payment, empty for requests filed before it was recorded
+export const totalLabel = (n) => (n == null ? "Not recorded" : `\u20b1${n.toLocaleString("en-PH")}`);
 
 // true if the requester chose GCash
 export const isGcash = (r) => /gcash/i.test(r?.payment || "");

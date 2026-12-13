@@ -12,7 +12,7 @@ import { trashRequest } from "./recycleStore.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import RequestChat from "../shared/RequestChat.jsx";
 import { useRequestHistory, stageDates, whenLabel } from "./historyStore.js";
-import { attachmentName, hasStoredAttachment, attachmentLink, isGcash } from "./requestsApi.js";
+import { attachmentName, hasStoredAttachment, attachmentLink, isGcash, totalLabel } from "./requestsApi.js";
 
 const dot = {
   done: "bg-fg",
@@ -154,6 +154,7 @@ export default function StaffRequestDetail({ reference }) {
     ...(r && r.status === "Action needed" && r.correction ? [["Correction asked", r.correction]] : []),
     ...(r && r.status === "Cancelled" ? [["Reason for cancelling", r.cancelReason || "No reason given"]] : []),
     ["Payment", r.payment],
+    ["Total payment", totalLabel(r.total)],
     ...(isGcash(r) && r.gcashNumber ? [["GCash details sent", `${r.gcashName} · ${r.gcashNumber}`]] : []),
     ...(isGcash(r) && r.status === "Awaiting payment"
       ? [["Receipt", r.receipt ? (

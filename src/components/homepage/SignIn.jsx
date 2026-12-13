@@ -9,7 +9,7 @@ import { useSavedState } from "../../lib/useSavedState.js";
 import { supabase, emailForId, getProfile, getRole, setRemember, signInWithId } from "../../lib/supabase.js";
 import { signInSuperadmin } from "../superadmin/session.js";
 
-// one-screen page, sizes scale with window height
+// fits one screen when it can and scrolls when it can't, sizes scale with window height
 const v = (min, vh, max) => `clamp(${min}rem, ${vh}vh, ${max}rem)`;
 
 const field =
@@ -22,14 +22,6 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const current = signIn.roles.find((r) => r.id === role);
-
-  // lock page scrolling
-  useEffect(() => {
-    const els = [document.documentElement, document.body];
-    const prev = els.map((el) => el.style.overflow);
-    els.forEach((el) => (el.style.overflow = "hidden"));
-    return () => els.forEach((el, i) => (el.style.overflow = prev[i]));
-  }, []);
 
   // already signed in, go to dashboard
   useEffect(() => {
@@ -78,9 +70,9 @@ export default function SignIn() {
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-ink text-fg lg:grid lg:grid-cols-2">
+    <div className="min-h-[100dvh] bg-ink text-fg lg:grid lg:h-[100dvh] lg:grid-cols-2 lg:grid-rows-1 lg:overflow-hidden">
       {/* Left: brand panel (desktop only) */}
-      <aside className="band band-a grain relative isolate hidden overflow-hidden px-14 lg:flex lg:h-full lg:flex-col lg:justify-between" style={{ paddingBlock: v(1, 4, 2.5) }}>
+      <aside className="band band-a grain relative isolate hidden overflow-x-hidden overflow-y-auto px-14 lg:flex lg:min-h-0 lg:flex-col lg:justify-between lg:gap-6" style={{ paddingBlock: v(1, 4, 2.5) }}>
         <div className="glow pointer-events-none absolute -left-32 top-1/4 -z-10 h-[460px] w-[460px] rounded-full bg-blob1/20 blur-[140px]" />
         <div className="glow pointer-events-none absolute -bottom-32 right-0 -z-10 h-[420px] w-[420px] rounded-full bg-blob2/20 blur-[140px]" />
 
@@ -120,7 +112,7 @@ export default function SignIn() {
       </aside>
 
       {/* Right: form */}
-      <main className="relative isolate flex h-full min-h-0 flex-col overflow-hidden px-6 sm:px-14" style={{ paddingBlock: v(0.5, 3, 1.5) }}>
+      <main className="relative isolate flex min-h-[100dvh] flex-col overflow-x-hidden px-6 sm:px-14 lg:min-h-0 lg:overflow-y-auto" style={{ paddingBlock: v(0.5, 3, 1.5) }}>
         <div className="glow pointer-events-none absolute right-[-120px] top-[-80px] -z-10 h-[360px] w-[360px] rounded-full bg-blob1/15 blur-[130px]" />
 
         <div className="flex items-center justify-between lg:justify-end">
@@ -131,7 +123,7 @@ export default function SignIn() {
           <ThemeToggle />
         </div>
 
-        <div className="mx-auto flex min-h-0 w-full max-w-[440px] flex-1 flex-col justify-center py-2">
+        <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center pb-6 pt-4 lg:py-2">
           <h2 className="font-display font-semibold leading-tight" style={{ fontSize: v(1.4, 4.8, 2.25) }}>
             {signIn.title}
           </h2>

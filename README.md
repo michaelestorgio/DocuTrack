@@ -7,15 +7,6 @@ npm install
 npm run dev
 ```
 
-- Copy lives in `src/data.js`.
-- One component per section in `src/components/`.
-- Colors, fonts and the brand gradient live in `tailwind.config.js`.
-- Reusable classes (`btn-primary`, `glass`, `eyebrow`, grain overlay) live in `src/index.css`.
-
-- Four themes (Green and gold, Dark yellow, Dark green, Light): tokens in `src/index.css`, swatch picker in `src/components/ThemeToggle.jsx` (saved in localStorage, Green and gold by default).
-- Sign-in page: `src/components/SignIn.jsx` (opens at `#sign-in`, copy in `src/data.js`). Form submit is a stub, wire it to your backend.
-- Requester dashboard: `src/components/Dashboard.jsx` (opens at `#dashboard` after Sign in, sample data in `src/data.js`). There is no login check yet.
-
 ## Folder layout
 
 ```

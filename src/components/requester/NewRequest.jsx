@@ -160,7 +160,7 @@ export default function NewRequest() {
           </span>
           <h2 className="mt-5 font-display text-3xl font-semibold">Request submitted</h2>
           <p className="mt-3 max-w-xl text-base leading-relaxed text-fg/70">
-            {ref}: {doc}, {copies} {copies === 1 ? "copy" : "copies"}. Payment: {pay.short}. Total fee: {peso(total)}. Processing time: {workingDays(selected?.days)}.
+            {ref}: {doc}, {copies} {copies === 1 ? "copy" : "copies"}. Payment: {pay.short}. Total payment: {peso(total)}. Processing time: {workingDays(selected?.days)}.
             We will email <strong className="font-semibold text-fg">{email.trim()}</strong> every time the status changes.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -306,7 +306,32 @@ export default function NewRequest() {
             </div>
           </Section>
 
-          <Section title="6. Data privacy agreement">
+          <Section title="6. Total payment">
+            <div aria-live="polite" className="max-w-xl rounded-3xl border border-fg/15 bg-fg/[0.03] p-6">
+              {selected ? (
+                <>
+                  <dl className="space-y-2 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-fg/65">Fee per copy</dt>
+                      <dd className="font-semibold tabular-nums">{peso(selected.fee)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-fg/65">Number of copies</dt>
+                      <dd className="font-semibold tabular-nums">{copies}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4 border-t border-fg/10 pt-4">
+                    <span className="font-semibold">Total payment</span>
+                    <strong className="font-display text-3xl font-semibold tabular-nums">{peso(total)}</strong>
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-fg/65">Choose a document to see your total payment.</p>
+              )}
+            </div>
+          </Section>
+
+          <Section title="7. Data privacy agreement">
             <label className="flex cursor-pointer items-start gap-3 rounded-3xl border border-fg/15 bg-fg/[0.03] p-5 text-sm leading-relaxed text-fg/80">
               <input
                 type="checkbox"
@@ -332,11 +357,10 @@ export default function NewRequest() {
               <span className="mt-2 block text-base text-fg">
                 {selected ? (
                   <>
-                    Total fee: <strong className="font-semibold">{peso(total)}</strong>. Processing time:{" "}
-                    <strong className="font-semibold">{workingDays(selected.days)}</strong>.
+                    Processing time: <strong className="font-semibold">{workingDays(selected.days)}</strong>.
                   </>
                 ) : (
-                  "Choose a document to see the fee and processing time."
+                  "Choose a document to see the processing time."
                 )}
               </span>
             </p>

@@ -15,6 +15,9 @@ import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-base text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
 
+// red border and ring for a field with an error
+const fieldError = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30";
+
 // program status decides account type: student or alumni
 const statuses = [
   { id: "student", label: "Not graduated" },
@@ -53,12 +56,12 @@ function Section({ title, children }) {
 function Field({ id, label, error, children }) {
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className={`text-sm font-semibold ${error ? "text-red-500" : ""}`}>
         {label}
       </label>
       <div className="mt-1.5">{children}</div>
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-red-500">
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm text-red-500">
           {error}
         </p>
       )}
@@ -88,7 +91,15 @@ export default function Register() {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     setErrors((er) => ({ ...er, [key]: undefined, form: undefined }));
   };
-  const props = (key) => ({ id: `reg-${key}`, name: key, value: form[key], onChange: set(key), className: field });
+  const props = (key) => ({
+    id: `reg-${key}`,
+    name: key,
+    value: form[key],
+    onChange: set(key),
+    "aria-invalid": errors[key] ? "true" : undefined,
+    "aria-describedby": errors[key] ? `reg-${key}-error` : undefined,
+    className: `${field} ${errors[key] ? fieldError : ""}`,
+  });
 
   const validate = () => {
     const er = {};
@@ -263,7 +274,9 @@ export default function Register() {
                     maxLength={6}
                     autoComplete="one-time-code"
                     placeholder="123456"
-                    className={`${field} text-center font-mono text-2xl tracking-[0.5em]`}
+                    aria-invalid={codeError ? "true" : undefined}
+                    aria-describedby={codeError ? "reg-code-error" : undefined}
+                    className={`${field} text-center font-mono text-2xl tracking-[0.5em] ${codeError ? fieldError : ""}`}
                   />
                 </Field>
                 {codeNote && (
@@ -305,7 +318,7 @@ export default function Register() {
                   </Field>
                   <Field id="reg-password" label="Password" error={errors.password}>
                     <div className="relative">
-                      <input {...props("password")} type={showPassword ? "text" : "password"} autoComplete="new-password" className={`${field} pr-20`} placeholder={`${MIN_PASSWORD}+ characters`} />
+                      <input {...props("password")} type={showPassword ? "text" : "password"} autoComplete="new-password" className={`${props("password").className} pr-20`} placeholder={`${MIN_PASSWORD}+ characters`} />
                       <button
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}

@@ -44,6 +44,8 @@ export default function StaffRequestDetail({ reference }) {
   const [checking, setChecking] = useState(false); // confirm the GCash details
   const [rejecting, setRejecting] = useDraft(`rejecting-${reference}`, false); // "send the receipt back" form
   const [rejectNote, setRejectNote] = useDraft(`rejectNote-${reference}`, "");
+  const [payErrors, setPayErrors] = useState({}); // red errors for the GCash form
+  const [noteError, setNoteError] = useState(""); // red error for the receipt note
 
   // server checks the step and saves it. true if status changed
   const move = async (to, note = "") => {
@@ -101,7 +103,14 @@ export default function StaffRequestDetail({ reference }) {
   // double-check the details before anything is sent
   const submitPayment = (e) => {
     e.preventDefault();
-    if (gName.trim() && gNumber.trim()) setChecking(true);
+    const er = {};
+    if (!gName.trim()) er.name = "Enter the GCash account name.";
+    if (!gNumber.trim()) er.number = "Enter the GCash number.";
+    else if (!/^(09|\+639)\d{9}$/.test(gNumber.replace(/[\s-]/g, ""))) er.number = "Use the format 09171234567 or +639171234567.";
+    setPayErrors(er);
+    if (er.name) return document.getElementById("gcash-name")?.focus();
+    if (er.number) return document.getElementById("gcash-number")?.focus();
+    setChecking(true);
   };
   const confirmPayment = async () => {
     setChecking(false);
@@ -115,7 +124,10 @@ export default function StaffRequestDetail({ reference }) {
   };
   const submitReject = async (e) => {
     e.preventDefault();
-    if (!rejectNote.trim()) return;
+    if (!rejectNote.trim()) {
+      setNoteError("Tell the requester what is wrong with the receipt.");
+      return document.getElementById("receipt-note")?.focus();
+    }
     setBusy(true);
     setMessage("");
     const res = await rejectReceipt(r.ref, rejectNote.trim());
@@ -364,27 +376,41 @@ export default function StaffRequestDetail({ reference }) {
             )}
 
             {paying && (
-              <form onSubmit={submitPayment} className="mt-6 rounded-3xl border border-fg/20 bg-fg/[0.03] p-5">
+              <form onSubmit={submitPayment} noValidate className="mt-6 rounded-3xl border border-fg/20 bg-fg/[0.03] p-5">
                 <h3 className="font-display text-xl font-semibold">GCash details for the requester</h3>
                 <label htmlFor="gcash-name" className="mt-4 block text-sm font-semibold">Account name</label>
                 <input
                   id="gcash-name"
-                  required
                   value={gName}
-                  onChange={(e) => setGName(e.target.value)}
+                  onChange={(e) => {
+                    setGName(e.target.value);
+                    setPayErrors((x) => ({ ...x, name: undefined }));
+                  }}
                   placeholder="e.g. College of St. Catherine"
-                  className="mt-1.5 w-full rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
+                  aria-invalid={payErrors.name ? "true" : undefined}
+                  aria-describedby={payErrors.name ? "gcash-name-error" : undefined}
+                  className={`mt-1.5 w-full rounded-2xl border bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 ${
+                    payErrors.name ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/30" : "border-fg/25 focus:border-accent"
+                  }`}
                 />
+                {payErrors.name && <p id="gcash-name-error" role="alert" className="mt-2 text-sm text-red-500">{payErrors.name}</p>}
                 <label htmlFor="gcash-number" className="mt-4 block text-sm font-semibold">GCash number</label>
                 <input
                   id="gcash-number"
-                  required
                   inputMode="tel"
                   value={gNumber}
-                  onChange={(e) => setGNumber(e.target.value)}
+                  onChange={(e) => {
+                    setGNumber(e.target.value);
+                    setPayErrors((x) => ({ ...x, number: undefined }));
+                  }}
                   placeholder="e.g. 0917 123 4567"
-                  className="mt-1.5 w-full rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
+                  aria-invalid={payErrors.number ? "true" : undefined}
+                  aria-describedby={payErrors.number ? "gcash-number-error" : undefined}
+                  className={`mt-1.5 w-full rounded-2xl border bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 ${
+                    payErrors.number ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/30" : "border-fg/25 focus:border-accent"
+                  }`}
                 />
+                {payErrors.number && <p id="gcash-number-error" role="alert" className="mt-2 text-sm text-red-500">{payErrors.number}</p>}
                 <label className="mt-4 flex cursor-pointer items-center gap-3 text-sm">
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 shrink-0 rounded accent-accent" />
                   Save this name and number for next time
@@ -406,17 +432,24 @@ export default function StaffRequestDetail({ reference }) {
             )}
 
             {rejecting && (
-              <form onSubmit={submitReject} className="mt-6 rounded-3xl border border-fg/20 bg-fg/[0.03] p-5">
+              <form onSubmit={submitReject} noValidate className="mt-6 rounded-3xl border border-fg/20 bg-fg/[0.03] p-5">
                 <label htmlFor="receipt-note" className="font-display text-xl font-semibold">What is wrong with the receipt?</label>
                 <textarea
                   id="receipt-note"
                   rows={3}
-                  required
                   value={rejectNote}
-                  onChange={(e) => setRejectNote(e.target.value)}
+                  onChange={(e) => {
+                    setRejectNote(e.target.value);
+                    setNoteError("");
+                  }}
                   placeholder="e.g. The amount does not match the document fee."
-                  className="mt-3 w-full rounded-2xl border border-fg/25 bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 focus:border-accent"
+                  aria-invalid={noteError ? "true" : undefined}
+                  aria-describedby={noteError ? "receipt-note-error" : undefined}
+                  className={`mt-3 w-full rounded-2xl border bg-fg/[0.04] px-4 py-3 text-sm text-fg outline-none placeholder:text-fg/45 ${
+                    noteError ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/30" : "border-fg/25 focus:border-accent"
+                  }`}
                 />
+                {noteError && <p id="receipt-note-error" role="alert" className="mt-2 text-sm text-red-500">{noteError}</p>}
                 <p className="mt-3 text-xs text-fg/70">
                   We email this to {r.email || "the requester (no email on file)"} and ask for a new screenshot. The request stays in Awaiting payment.
                 </p>

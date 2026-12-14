@@ -15,6 +15,29 @@ import { useHelp, loadHelp, addHelpItem, editHelpItem, deleteHelpItem, setHelpEn
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
 
+const fieldError = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30";
+const bad = (e) => (e ? fieldError : "");
+
+// checks one option before it is saved. returns { title, fee, days } messages
+function checkOption(kind, { title, fee, days }, noun) {
+  const er = {};
+  if (!String(title).trim()) er.title = `Enter a name for the ${noun}.`;
+  if (kind === "documents") {
+    if (String(fee).trim() !== "" && !(Number(fee) >= 0)) er.fee = "Enter a fee of 0 or more.";
+    if (String(days).trim() !== "" && !(Number.isInteger(Number(days)) && Number(days) >= 1)) er.days = "Enter a whole number of 1 or more.";
+  }
+  return er;
+}
+
+// red error line under a field
+function FieldError({ id, children }) {
+  return children ? (
+    <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-500">
+      {children}
+    </p>
+  ) : null;
+}
+
 function Switch({ on, onChange, label, disabled }) {
   return (
     <button
@@ -37,20 +60,24 @@ function Switch({ on, onChange, label, disabled }) {
 }
 
 // fee and days inputs, same style as the name input
-function DocumentNumbers({ id, fee, setFee, days, setDays }) {
+function DocumentNumbers({ id, fee, setFee, days, setDays, errors = {}, clear = () => {} }) {
   return (
     <>
       <div>
         <label htmlFor={`${id}-fee`} className="sr-only">
           Fee per copy in pesos
         </label>
-        <input id={`${id}-fee`} type="number" min="0" step="0.01" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Fee per copy (₱)" className={field} />
+        <input id={`${id}-fee`} type="number" min="0" step="0.01" value={fee} onChange={(e) => { setFee(e.target.value); clear("fee"); }} placeholder="Fee per copy (₱)"
+          aria-invalid={errors.fee ? "true" : undefined} aria-describedby={errors.fee ? `${id}-fee-error` : undefined} className={`${field} ${bad(errors.fee)}`} />
+        <FieldError id={`${id}-fee`}>{errors.fee}</FieldError>
       </div>
       <div>
         <label htmlFor={`${id}-days`} className="sr-only">
           Processing time in working days
         </label>
-        <input id={`${id}-days`} type="number" min="1" step="1" value={days} onChange={(e) => setDays(e.target.value)} placeholder="Processing (working days)" className={field} />
+        <input id={`${id}-days`} type="number" min="1" step="1" value={days} onChange={(e) => { setDays(e.target.value); clear("days"); }} placeholder="Processing (working days)"
+          aria-invalid={errors.days ? "true" : undefined} aria-describedby={errors.days ? `${id}-days-error` : undefined} className={`${field} ${bad(errors.days)}`} />
+        <FieldError id={`${id}-days`}>{errors.days}</FieldError>
       </div>
     </>
   );
@@ -61,28 +88,36 @@ function AddForm({ kind, noun, withText, onAdd }) {
   const [text, setText] = useDraft(`add-${kind}-text`, "");
   const [fee, setFee] = useDraft(`add-${kind}-fee`, "");
   const [days, setDays] = useDraft(`add-${kind}-days`, "");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const clear = (key) => errors[key] && setErrors((x) => ({ ...x, [key]: undefined, form: undefined }));
 
   const submit = async (e) => {
     e.preventDefault();
+    const er = checkOption(kind, { title, fee, days }, noun);
+    if (Object.keys(er).length) {
+      setErrors(er);
+      const first = er.title ? `add-${kind}` : er.fee ? "add-fee" : "add-days";
+      return document.getElementById(first)?.focus();
+    }
     setBusy(true);
     const res = await addOption(kind, { title, text, fee, days });
     setBusy(false);
     if (!res.ok) {
-      setError(title.trim() ? res.error : `Enter a name for the ${noun}.`);
-      return;
+      // a name problem (like a repeated name) belongs to the name field
+      setErrors(/name/i.test(res.error) ? { title: res.error } : { form: res.error });
+      return /name/i.test(res.error) && document.getElementById(`add-${kind}`)?.focus();
     }
     setTitle("");
     setText("");
     setFee("");
     setDays("");
-    setError("");
+    setErrors({});
     onAdd?.();
   };
 
   return (
-    <form onSubmit={submit} className="mt-6 border-t border-fg/10 pt-6">
+    <form onSubmit={submit} noValidate className="mt-6 border-t border-fg/10 pt-6">
       <div className={`grid gap-3 ${kind === "documents" ? "md:grid-cols-[1fr_1.4fr]" : withText ? "md:grid-cols-[1fr_1.4fr_auto]" : "md:grid-cols-[1fr_auto]"}`}>
         <div>
           <label htmlFor={`add-${kind}`} className="sr-only">
@@ -91,10 +126,16 @@ function AddForm({ kind, noun, withText, onAdd }) {
           <input
             id={`add-${kind}`}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              clear("title");
+            }}
             placeholder={`New ${noun}`}
-            className={field}
+            aria-invalid={errors.title ? "true" : undefined}
+            aria-describedby={errors.title ? `add-${kind}-error` : undefined}
+            className={`${field} ${bad(errors.title)}`}
           />
+          <FieldError id={`add-${kind}`}>{errors.title}</FieldError>
         </div>
         {withText && (
           <div>
@@ -113,11 +154,11 @@ function AddForm({ kind, noun, withText, onAdd }) {
         <button type="submit" disabled={busy} className={`btn-outline !px-6 !py-3 disabled:opacity-50 ${kind === "documents" ? "order-last md:col-span-2 md:justify-self-end" : ""}`}>
           Add {noun}
         </button>
-        {kind === "documents" && <DocumentNumbers id="add" fee={fee} setFee={setFee} days={days} setDays={setDays} />}
+        {kind === "documents" && <DocumentNumbers id="add" fee={fee} setFee={setFee} days={days} setDays={setDays} errors={errors} clear={clear} />}
       </div>
-      {error && (
+      {errors.form && (
         <p role="alert" className="mt-3 text-sm text-red-500">
-          {error}
+          {errors.form}
         </p>
       )}
     </form>
@@ -130,8 +171,9 @@ function RowEditor({ kind, option, noun, withText, onDone }) {
   const [text, setText, resetText] = useDraft(`edit-${option.id}-text`, option.text || "");
   const [fee, setFee, resetFee] = useDraft(`edit-${option.id}-fee`, option.fee ?? "");
   const [days, setDays, resetDays] = useDraft(`edit-${option.id}-days`, option.days ?? "");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const clear = (key) => errors[key] && setErrors((x) => ({ ...x, [key]: undefined, form: undefined }));
 
   // saving or cancelling drops the unsaved text
   const close = (saved) => {
@@ -144,24 +186,32 @@ function RowEditor({ kind, option, noun, withText, onDone }) {
 
   const save = async (e) => {
     e.preventDefault();
+    const er = checkOption(kind, { title, fee, days }, noun);
+    if (Object.keys(er).length) {
+      setErrors(er);
+      const first = er.title ? `edit-${kind}-${option.id}` : er.fee ? `edit-${option.id}-fee` : `edit-${option.id}-days`;
+      return document.getElementById(first)?.focus();
+    }
     setBusy(true);
     const res = await editOption(kind, option.id, { title, text, fee, days });
     setBusy(false);
     if (!res.ok) {
-      setError(title.trim() ? res.error : `Enter a name for the ${noun}.`);
-      return;
+      setErrors(/name/i.test(res.error) ? { title: res.error } : { form: res.error });
+      return /name/i.test(res.error) && document.getElementById(`edit-${kind}-${option.id}`)?.focus();
     }
     close(true);
   };
 
   return (
-    <form onSubmit={save} className="w-full">
+    <form onSubmit={save} noValidate className="w-full">
       <div className={`grid gap-3 ${withText ? "md:grid-cols-[1fr_1.4fr]" : ""}`}>
         <div>
           <label htmlFor={`edit-${kind}-${option.id}`} className="sr-only">
             {noun} name
           </label>
-          <input id={`edit-${kind}-${option.id}`} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus className={field} />
+          <input id={`edit-${kind}-${option.id}`} value={title} onChange={(e) => { setTitle(e.target.value); clear("title"); }} autoFocus
+            aria-invalid={errors.title ? "true" : undefined} aria-describedby={errors.title ? `edit-${kind}-${option.id}-error` : undefined} className={`${field} ${bad(errors.title)}`} />
+          <FieldError id={`edit-${kind}-${option.id}`}>{errors.title}</FieldError>
         </div>
         {withText && (
           <div>
@@ -178,12 +228,12 @@ function RowEditor({ kind, option, noun, withText, onDone }) {
           </div>
         )}
         {kind === "documents" && (
-          <DocumentNumbers id={`edit-${option.id}`} fee={fee} setFee={setFee} days={days} setDays={setDays} />
+          <DocumentNumbers id={`edit-${option.id}`} fee={fee} setFee={setFee} days={days} setDays={setDays} errors={errors} clear={clear} />
         )}
       </div>
-      {error && (
+      {errors.form && (
         <p role="alert" className="mt-3 text-sm text-red-500">
-          {error}
+          {errors.form}
         </p>
       )}
       <p className="mt-3 text-xs text-fg/60">Requests that were already filed keep the name they were filed with.</p>
@@ -507,20 +557,31 @@ function HelpGroup({ query = "" }) {
   );
 }
 
-function HelpFields({ id, question, setQuestion, answer, setAnswer }) {
+const checkHelp = ({ question, answer }) => {
+  const er = {};
+  if (!String(question).trim()) er.question = "Enter the question.";
+  if (!String(answer).trim()) er.answer = "Enter the answer.";
+  return er;
+};
+
+function HelpFields({ id, question, setQuestion, answer, setAnswer, errors = {}, clear = () => {} }) {
   return (
     <div className="grid grid-cols-1 gap-3">
       <div>
         <label htmlFor={`${id}-q`} className="sr-only">
           Question
         </label>
-        <input id={`${id}-q`} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Question" className={field} />
+        <input id={`${id}-q`} value={question} onChange={(e) => { setQuestion(e.target.value); clear("question"); }} placeholder="Question"
+          aria-invalid={errors.question ? "true" : undefined} aria-describedby={errors.question ? `${id}-q-error` : undefined} className={`${field} ${bad(errors.question)}`} />
+        <FieldError id={`${id}-q`}>{errors.question}</FieldError>
       </div>
       <div>
         <label htmlFor={`${id}-a`} className="sr-only">
           Answer
         </label>
-        <textarea id={`${id}-a`} rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Answer" className={`${field} resize-y`} />
+        <textarea id={`${id}-a`} rows={3} value={answer} onChange={(e) => { setAnswer(e.target.value); clear("answer"); }} placeholder="Answer"
+          aria-invalid={errors.answer ? "true" : undefined} aria-describedby={errors.answer ? `${id}-a-error` : undefined} className={`${field} resize-y ${bad(errors.answer)}`} />
+        <FieldError id={`${id}-a`}>{errors.answer}</FieldError>
       </div>
     </div>
   );
@@ -529,27 +590,33 @@ function HelpFields({ id, question, setQuestion, answer, setAnswer }) {
 function HelpAddForm({ onAdded }) {
   const [question, setQuestion] = useDraft("add-help-question", "");
   const [answer, setAnswer] = useDraft("add-help-answer", "");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const clear = (key) => errors[key] && setErrors((x) => ({ ...x, [key]: undefined, form: undefined }));
 
   const submit = async (e) => {
     e.preventDefault();
+    const er = checkHelp({ question, answer });
+    if (Object.keys(er).length) {
+      setErrors(er);
+      return document.getElementById(er.question ? "add-help-q" : "add-help-a")?.focus();
+    }
     setBusy(true);
     const res = await addHelpItem({ question, answer });
     setBusy(false);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) return setErrors({ form: res.error });
     setQuestion("");
     setAnswer("");
-    setError("");
+    setErrors({});
     onAdded();
   };
 
   return (
-    <form onSubmit={submit} className="mt-6 border-t border-fg/10 pt-6">
-      <HelpFields id="add-help" question={question} setQuestion={setQuestion} answer={answer} setAnswer={setAnswer} />
-      {error && (
+    <form onSubmit={submit} noValidate className="mt-6 border-t border-fg/10 pt-6">
+      <HelpFields id="add-help" question={question} setQuestion={setQuestion} answer={answer} setAnswer={setAnswer} errors={errors} clear={clear} />
+      {errors.form && (
         <p role="alert" className="mt-3 text-sm text-red-500">
-          {error}
+          {errors.form}
         </p>
       )}
       <div className="mt-4 flex justify-end">
@@ -564,8 +631,9 @@ function HelpAddForm({ onAdded }) {
 function HelpEditor({ item, onDone }) {
   const [question, setQuestion, resetQuestion] = useDraft(`edit-help-${item.id}-question`, item.question);
   const [answer, setAnswer, resetAnswer] = useDraft(`edit-help-${item.id}-answer`, item.answer);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const clear = (key) => errors[key] && setErrors((x) => ({ ...x, [key]: undefined, form: undefined }));
 
   const close = (saved) => {
     resetQuestion();
@@ -575,19 +643,24 @@ function HelpEditor({ item, onDone }) {
 
   const save = async (e) => {
     e.preventDefault();
+    const er = checkHelp({ question, answer });
+    if (Object.keys(er).length) {
+      setErrors(er);
+      return document.getElementById(`edit-help-${item.id}-${er.question ? "q" : "a"}`)?.focus();
+    }
     setBusy(true);
     const res = await editHelpItem(item.id, { question, answer });
     setBusy(false);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) return setErrors({ form: res.error });
     close(true);
   };
 
   return (
-    <form onSubmit={save} className="w-full">
-      <HelpFields id={`edit-help-${item.id}`} question={question} setQuestion={setQuestion} answer={answer} setAnswer={setAnswer} />
-      {error && (
+    <form onSubmit={save} noValidate className="w-full">
+      <HelpFields id={`edit-help-${item.id}`} question={question} setQuestion={setQuestion} answer={answer} setAnswer={setAnswer} errors={errors} clear={clear} />
+      {errors.form && (
         <p role="alert" className="mt-3 text-sm text-red-500">
-          {error}
+          {errors.form}
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">

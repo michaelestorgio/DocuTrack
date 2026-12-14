@@ -13,6 +13,14 @@ import { addStaffRequest } from "../registrar/staffStore.js";
 import ProfileMenu from "../shared/ProfileMenu.jsx";
 import DocumentSelect from "./DocumentSelect.jsx";
 import EmailInput from "../EmailInput.jsx";
+import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
+
+const redText = (msg, id) =>
+  msg ? (
+    <p id={id} role="alert" className="mt-2 text-sm font-semibold text-red-500">
+      {msg}
+    </p>
+  ) : null;
 
 const choice = (on) =>
   `rounded-3xl border-2 p-5 text-left transition ${
@@ -68,6 +76,8 @@ export default function NewRequest() {
   const [agreed, setAgreed, resetAgreed] = useDraft("agreed", false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [errs, setErrs] = useState({}); // red errors: doc, file, email, agreed
+  const clearErr = (key) => setErrs((x) => ({ ...x, [key]: undefined }));
 
   // pick first payment method after options load
   useEffect(() => {
@@ -90,13 +100,19 @@ export default function NewRequest() {
   // server fills in the user details
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!doc) {
-      setError("Please choose a document.");
-      return document.querySelector('[role="combobox"]')?.focus();
-    }
-    if (!file) {
-      setError("Please attach the required file (PDF, JPG or PNG) before submitting.");
-      return document.getElementById("attachment")?.focus();
+    const er = {};
+    if (!doc) er.doc = "Please choose a document.";
+    if (!file) er.file = "Please attach the required file (PDF, JPG or PNG) before submitting.";
+    if (!email.trim()) er.email = "Enter your email address.";
+    else if (!emailOk(email)) er.email = EMAIL_ERROR;
+    if (!agreed) er.agreed = "You must agree to the data privacy statement to continue.";
+    setErrs(er);
+    if (Object.keys(er).length) {
+      setError("");
+      if (er.doc) return document.querySelector('[role="combobox"]')?.focus();
+      if (er.file) return document.getElementById("attachment")?.focus();
+      if (er.email) return document.getElementById("notify-email")?.focus();
+      return document.getElementById("agree")?.focus();
     }
     setSending(true);
     setError("");
@@ -175,18 +191,20 @@ export default function NewRequest() {
         </div>
       ) : (
         <>
-        <form onSubmit={handleSubmit} className="glass mt-8 space-y-10 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-10">
+        <form onSubmit={handleSubmit} noValidate className="glass mt-8 space-y-10 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-10">
           <Section title="1. Choose the document">
             <div className="max-w-3xl">
               <DocumentSelect
                 options={documents}
                 value={doc}
-                invalid={!!error && !doc}
+                invalid={!!errs.doc}
                 onChange={(title) => {
                   setDoc(title);
                   setError("");
+                  clearErr("doc");
                 }}
               />
+              {redText(errs.doc)}
               <p className="mt-2 text-sm text-fg/65">
                 Type to search, or open the list. {documents.length} documents available.
               </p>
@@ -239,7 +257,7 @@ export default function NewRequest() {
           </Section>
 
           <Section title="3. Attachment (required)">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-dashed border-fg/20 bg-fg/[0.03] p-6">
+            <div className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-dashed bg-fg/[0.03] p-6 ${errs.file ? "border-red-500 bg-red-500/5" : "border-fg/20"}`}>
               <p className="min-w-0 text-sm text-fg/70">{file ? file.name : newRequest.attachmentHint}</p>
               <label
                 htmlFor="attachment"
@@ -249,7 +267,7 @@ export default function NewRequest() {
                 <input
                   id="attachment"
                   type="file"
-                  required
+                  aria-invalid={errs.file ? "true" : undefined}
                   accept=".pdf,.jpg,.jpeg,.png"
                   className="sr-only"
                   onChange={(e) => {
@@ -260,11 +278,13 @@ export default function NewRequest() {
                       return setError("That file is larger than 5 MB. Choose a smaller PDF, JPG or PNG.");
                     }
                     setError("");
+                    clearErr("file");
                     setFile(f);
                   }}
                 />
               </label>
             </div>
+            {redText(errs.file)}
           </Section>
 
           <Section title="4. Email for updates">
@@ -275,14 +295,21 @@ export default function NewRequest() {
               <EmailInput
                 id="notify-email"
                 type="email"
-                required
                 autoComplete="email"
                 inputMode="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearErr("email");
+                }}
                 placeholder="yourname@gmail.com"
-                className="mt-1.5 w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3.5 text-base text-fg outline-none transition placeholder:text-fg/40 focus:border-accent focus:ring-2 focus:ring-accent/30"
+                aria-invalid={errs.email ? "true" : undefined}
+                aria-describedby={errs.email ? "notify-email-error" : undefined}
+                className={`mt-1.5 w-full rounded-2xl border bg-fg/[0.04] px-5 py-3.5 text-base text-fg outline-none transition placeholder:text-fg/40 focus:ring-2 ${
+                  errs.email ? "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30" : "border-fg/20 focus:border-accent focus:ring-accent/30"
+                }`}
               />
+              {redText(errs.email, "notify-email-error")}
               <p className="mt-2 text-sm text-fg/65">
                 We email you every time the status of this request changes, from payment to pick-up.
               </p>
@@ -333,12 +360,16 @@ export default function NewRequest() {
           </Section>
 
           <Section title="7. Data privacy agreement">
-            <label className="flex cursor-pointer items-start gap-3 rounded-3xl border border-fg/15 bg-fg/[0.03] p-5 text-sm leading-relaxed text-fg/80">
+            <label className={`flex cursor-pointer items-start gap-3 rounded-3xl border p-5 text-sm leading-relaxed text-fg/80 ${errs.agreed ? "border-red-500 bg-red-500/5" : "border-fg/15 bg-fg/[0.03]"}`}>
               <input
+                id="agree"
                 type="checkbox"
-                required
+                aria-invalid={errs.agreed ? "true" : undefined}
                 checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  clearErr("agreed");
+                }}
                 className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent"
               />
               <span>
@@ -347,6 +378,7 @@ export default function NewRequest() {
                 2012 (RA 10173).
               </span>
             </label>
+            {redText(errs.agreed)}
           </Section>
 
           <div className="flex flex-wrap items-center justify-between gap-5 border-t border-fg/10 pt-8">

@@ -96,8 +96,9 @@ function PaymentPanel({ item, onDone }) {
               id="receipt-file"
               type="file"
               accept="image/png,image/jpeg,application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="mt-2 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-fg/10 file:px-5 file:py-2.5 file:text-sm file:font-semibold"
+              onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(""); }}
+              aria-invalid={error ? "true" : undefined}
+              className={`mt-2 block w-full text-sm ${error ? "rounded-2xl border border-red-500 bg-red-500/5 p-2" : ""} file:mr-4 file:rounded-full file:border-0 file:bg-fg/10 file:px-5 file:py-2.5 file:text-sm file:font-semibold`}
             />
             <p className="mt-2 text-xs text-fg/60">PNG, JPG or PDF, 5 MB or less.</p>
             <button
@@ -152,8 +153,9 @@ function CorrectionPanel({ item, onDone }) {
           id="correction-file"
           type="file"
           accept="image/png,image/jpeg,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mt-2 block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-fg/10 file:px-5 file:py-2.5 file:text-sm file:font-semibold"
+          onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(""); }}
+          aria-invalid={error ? "true" : undefined}
+          className={`mt-2 block w-full text-sm ${error ? "rounded-2xl border border-red-500 bg-red-500/5 p-2" : ""} file:mr-4 file:rounded-full file:border-0 file:bg-fg/10 file:px-5 file:py-2.5 file:text-sm file:font-semibold`}
         />
         <p className="mt-2 text-xs text-fg/60">PNG, JPG or PDF, 5 MB or less. It replaces your current file.</p>
         <button

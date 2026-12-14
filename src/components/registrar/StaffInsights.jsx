@@ -234,6 +234,8 @@ function NewYearControl({ total }) {
   const [error, setError] = useState("");
   const taken = archive.some((a) => a.year === label) || label === current;
   const valid = isYearLabel(label) && !taken;
+  // red once something is typed, or when saving failed
+  const showBad = (label !== "" && !valid) || !!error;
 
   return (
     <>
@@ -275,10 +277,12 @@ function NewYearControl({ total }) {
               onChange={(e) => setLabel(e.target.value.trim())}
               placeholder="2027-2028"
               inputMode="numeric"
-              aria-invalid={!valid}
-              className="mt-1.5 w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-base text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              aria-invalid={showBad}
+              className={`mt-1.5 w-full rounded-2xl border bg-fg/[0.04] px-5 py-3 text-base text-fg outline-none focus:ring-2 ${
+                showBad ? "border-red-500 focus:border-red-500 focus:ring-red-500/30" : "border-fg/20 focus:border-accent focus:ring-accent/30"
+              }`}
             />
-            {(!valid || error) && (
+            {showBad && (
               <p role="alert" className="mt-2 text-sm text-red-500">
                 {error || (taken && isYearLabel(label) ? "That school year already exists." : "Use the format 2027-2028.")}
               </p>

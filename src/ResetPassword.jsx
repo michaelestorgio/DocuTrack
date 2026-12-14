@@ -68,7 +68,15 @@ export default function ResetPassword() {
     setMessage("");
   };
 
-  const field = "rounded-2xl border border-fg/20 bg-fg/5 px-5 py-3";
+  const base = "rounded-2xl border bg-fg/5 px-5 py-3 outline-none transition focus:ring-2";
+  const ok = "border-fg/20 focus:border-accent focus:ring-accent/30";
+  const bad = "border-red-500 focus:border-red-500 focus:ring-red-500/30";
+  const field = `${base} ${ok}`;
+  // the message is red when it is an error and green/neutral when it is a confirmation
+  const isError = message && !/^(We sent|Password changed)/.test(message);
+  const redIf = (cond) => `${base} ${cond ? bad : ok}`;
+  const noMatch = confirm && confirm !== password;
+  const pwError = session && password && passwordProblem(password);
   return (
     <form onSubmit={submit} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6 text-fg">
       <h1 className="font-display text-3xl font-semibold">{session ? "Set a new password" : sent ? "Enter your code" : "Reset password"}</h1>
@@ -80,25 +88,30 @@ export default function ResetPassword() {
           ].map(([key, label, value, setValue]) => (
             <div key={key} className="relative">
               <input type={show ? "text" : "password"} required autoComplete="new-password" aria-label={label}
-                value={value} onChange={(e) => setValue(e.target.value)} placeholder={label} className={`${field} w-full pr-20`} />
+                aria-invalid={(key === "confirm" && noMatch) || (key === "new" && pwError) ? "true" : undefined}
+                value={value} onChange={(e) => { setValue(e.target.value); setMessage(""); }} placeholder={label}
+                className={`${redIf((key === "confirm" && noMatch) || (key === "new" && pwError))} w-full pr-20`} />
               <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-fg/[0.08] px-3 py-1.5 text-xs font-semibold transition hover:bg-fg/15">
                 {show ? "Hide" : "Show"}
               </button>
             </div>
           ))}
-          {confirm && confirm !== password && <p className="-mt-2 text-sm text-red-500">The two passwords do not match.</p>}
+          {noMatch && <p role="alert" className="-mt-2 text-sm text-red-500">The two passwords do not match.</p>}
           <PasswordChecklist value={password} className="!mt-0 text-sm" />
         </>
       ) : sent ? (
         <>
           <p className="break-words text-sm text-fg/70">Type the code from the email sent to {email.trim()}.</p>
           <input key="code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code from the email"
-            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="Code" className={`${field} text-center text-2xl tracking-[0.3em]`} />
+            aria-invalid={isError ? "true" : undefined}
+            value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setMessage(""); }} placeholder="Code"
+            className={`${redIf(isError)} text-center text-2xl tracking-[0.3em]`} />
         </>
       ) : (
         <EmailInput key="email" type="email" required autoComplete="email" aria-label="Your email"
-          value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className={field} />
+          aria-invalid={isError ? "true" : undefined}
+          value={email} onChange={(e) => { setEmail(e.target.value); setMessage(""); }} placeholder="Your email" className={redIf(isError)} />
       )}
       <button disabled={busy} className="btn-primary justify-center disabled:opacity-60">
         {session ? "Save password" : sent ? "Verify code" : "Send code"}
@@ -109,7 +122,7 @@ export default function ResetPassword() {
           <button type="button" onClick={changeEmail} className="underline">Use a different email</button>
         </div>
       )}
-      <p role="status">{message}</p>
+      <p role={isError ? "alert" : "status"} className={isError ? "text-sm font-semibold text-red-500" : ""}>{message}</p>
       <a
         href="/#sign-in"
         className="underline"

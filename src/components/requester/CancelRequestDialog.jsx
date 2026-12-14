@@ -75,12 +75,15 @@ export default function CancelRequestDialog({ item, onClose, onCancelled }) {
               <textarea
                 id="cancel-other"
                 value={other}
-                onChange={(e) => setOther(e.target.value)}
+                onChange={(e) => { setOther(e.target.value); setError(""); }}
+                aria-invalid={error && !other.trim() ? "true" : undefined}
                 maxLength={250}
                 rows={3}
                 autoFocus
                 placeholder="Write your reason"
-                className="w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-4 py-3 text-sm text-fg placeholder:text-fg/45 outline-none focus:ring-2 focus:ring-accent/40"
+                className={`w-full rounded-2xl border bg-fg/[0.04] px-4 py-3 text-sm text-fg placeholder:text-fg/45 outline-none focus:ring-2 ${
+                  error && !other.trim() ? "border-red-500 focus:ring-red-500/30" : "border-fg/20 focus:ring-accent/40"
+                }`}
               />
             </div>
           )}

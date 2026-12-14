@@ -20,6 +20,8 @@ const LEVEL = {
 export default function ForecastPanel({ data, doc, unit }) {
   const [capacity, setCapacity] = useSavedState(`forecast-capacity-${unit}`, "", { account: true });
   const cap = Number(capacity) > 0 ? Number(capacity) : null;
+  // red when something other than a whole number of 1 or more is typed
+  const capBad = String(capacity).trim() !== "" && !(Number.isInteger(Number(capacity)) && Number(capacity) >= 1);
   const buckets = data.history ?? data.buckets; // use the longer history to learn yearly patterns
   const season = unit === "month" ? 12 : 52; // periods in a year
   const counts = seriesFor(buckets, doc).map((r) => r.n);
@@ -82,9 +84,17 @@ export default function ForecastPanel({ data, doc, unit }) {
           value={capacity}
           onChange={(e) => setCapacity(e.target.value)}
           placeholder="e.g. 40"
-          className="w-28 rounded-full border border-fg/20 bg-transparent px-4 py-2 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+          aria-invalid={capBad ? "true" : undefined}
+          aria-describedby={capBad ? "forecast-capacity-error" : undefined}
+          className={`w-28 rounded-full border bg-transparent px-4 py-2 outline-none focus:ring-2 ${
+            capBad ? "border-red-500 focus:border-red-500 focus:ring-red-500/30" : "border-fg/20 focus:border-accent focus:ring-accent/30"
+          }`}
         />
-        <span className="text-xs text-fg/60">Leave empty to turn the peak alert off. Saved to your account.</span>
+        {capBad ? (
+          <span id="forecast-capacity-error" role="alert" className="text-xs font-semibold text-red-500">Enter a whole number of 1 or more.</span>
+        ) : (
+          <span className="text-xs text-fg/60">Leave empty to turn the peak alert off. Saved to your account.</span>
+        )}
       </div>
 
       {perDoc.length > 0 && (

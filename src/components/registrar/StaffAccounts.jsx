@@ -399,16 +399,16 @@ export default function StaffAccounts() {
   const [viewingId, setViewingId] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [savedTab, setTab] = useSavedState("tab", "register", { account: true });
-  const tab = savedTab === "list" || savedTab === "online" ? savedTab : "register";
+  const [savedTab, setTab] = useSavedState("tab", "online", { account: true });
+  const tab = savedTab === "register" || savedTab === "list" ? savedTab : "online";
   const online = useOnlineStaff();
   useEffect(() => {
     loadAccounts().then(setLoadError);
   }, []);
   const tabs = [
+    { id: "online", label: "Online accounts", count: online.rows?.filter((s) => s.online).length },
     { id: "register", label: "Register account" },
     { id: "list", label: "Registered accounts", count: accounts.length },
-    { id: "online", label: "Online accounts", count: online.rows?.filter((s) => s.online).length },
   ];
   // left and right arrow keys switch tabs
   const onTabKey = (e) => {

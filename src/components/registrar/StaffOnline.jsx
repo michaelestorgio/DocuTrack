@@ -63,7 +63,7 @@ export default function StaffOnline({ rows, error }) {
                 </p>
                 <p className="mt-1 break-words text-sm text-fg/65">{s.email}</p>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-3">
+              <div className="flex flex-wrap items-start justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setChatId(s.id)}
@@ -75,7 +75,8 @@ export default function StaffOnline({ rows, error }) {
                   <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold tabular-nums text-onbrand">{unread.get(s.id)}</span>
                 )}
               </button>
-              <div className="flex flex-col items-end gap-1">
+              {/* fixed width on wider screens so every Message button lines up, with or without "Last seen" */}
+              <div className="flex flex-col items-end gap-1 sm:w-60">
                 <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${s.online ? "bg-leaf/20 text-fg" : "bg-fg/10 text-fg/60"}`}>
                   <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${s.online ? "bg-green-400" : "bg-fg/35"}`} />
                   {s.online ? "Online" : "Offline"}

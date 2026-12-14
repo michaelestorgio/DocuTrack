@@ -12,6 +12,7 @@ import EmailInput from "../EmailInput.jsx";
 import { schoolEmailOk, SCHOOL_EMAIL_ERROR, SCHOOL_EMAIL_EXAMPLE } from "../../lib/email.js";
 
 const NO_EMAIL = "Enter your email address.";
+const NO_SCHOOL_EMAIL = "Enter your school email address.";
 const NO_PASSWORD = "Enter your password.";
 const redField = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30";
 
@@ -29,7 +30,7 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const current = signIn.roles.find((r) => r.id === role);
   // errors shown under the email box
-  const emailError = error === NO_EMAIL || error === SCHOOL_EMAIL_ERROR;
+  const emailError = error === NO_EMAIL || error === NO_SCHOOL_EMAIL || error === SCHOOL_EMAIL_ERROR;
 
   // already signed in, go to dashboard
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function SignIn() {
     const missing = !String(form.get("user-id")).trim() ? "user-id" : !form.get("password") ? "password" : "";
     if (missing) {
       event.currentTarget.elements[missing].focus();
-      return setError(missing === "password" ? NO_PASSWORD : NO_EMAIL);
+      return setError(missing === "password" ? NO_PASSWORD : role === "staff" ? NO_EMAIL : NO_SCHOOL_EMAIL);
     }
     // students and alumni sign in with the school email only. staff can use any email
     if (role !== "staff" && !schoolEmailOk(String(form.get("user-id")))) {
@@ -182,7 +183,7 @@ export default function SignIn() {
           <form onSubmit={handleSubmit} onChange={() => setError("")} className="flex flex-col" style={{ marginTop: v(0.6, 2.8, 1.75), gap: v(0.4, 2, 1.25) }}>
             <div>
               <label htmlFor="user-id" className="text-sm font-semibold">
-                Email address
+                {role === "staff" ? "Email address" : "School email address"}
               </label>
               <EmailInput
                 id="user-id"

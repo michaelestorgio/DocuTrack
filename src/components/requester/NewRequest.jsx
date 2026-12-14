@@ -5,6 +5,7 @@ import { Icon } from "../shared/Icons.jsx";
 import ThemeToggle from "../shared/ThemeToggle.jsx";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { PrivacyLink } from "../shared/PrivacyNotice.jsx";
+import { TermsLink } from "../shared/TermsOfUse.jsx";
 import { newRequest } from "../../data.js";
 import { getProfile, supabase } from "../../lib/supabase.js";
 import { profileView } from "./myRequestsStore.js";
@@ -73,10 +74,9 @@ export default function NewRequest() {
   const [email, setEmail, resetEmail] = useDraft("email", "");
   const [ref, setRef] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [agreed, setAgreed, resetAgreed] = useDraft("agreed", false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [errs, setErrs] = useState({}); // red errors: doc, file, email, agreed
+  const [errs, setErrs] = useState({}); // red errors: doc, file, email
   const clearErr = (key) => setErrs((x) => ({ ...x, [key]: undefined }));
 
   // pick first payment method after options load
@@ -105,14 +105,12 @@ export default function NewRequest() {
     if (!file) er.file = "Please attach the required file (PDF, JPG or PNG) before submitting.";
     if (!email.trim()) er.email = "Enter your email address.";
     else if (!emailOk(email)) er.email = EMAIL_ERROR;
-    if (!agreed) er.agreed = "You must agree to the data privacy statement to continue.";
     setErrs(er);
     if (Object.keys(er).length) {
       setError("");
       if (er.doc) return document.querySelector('[role="combobox"]')?.focus();
       if (er.file) return document.getElementById("attachment")?.focus();
-      if (er.email) return document.getElementById("notify-email")?.focus();
-      return document.getElementById("agree")?.focus();
+      return document.getElementById("notify-email")?.focus();
     }
     setSending(true);
     setError("");
@@ -127,7 +125,6 @@ export default function NewRequest() {
     resetCopies(copies);
     resetPayment(payment);
     resetEmail(email);
-    resetAgreed(agreed);
     resetFile();
     setSubmitted(true);
   };
@@ -184,7 +181,7 @@ export default function NewRequest() {
             <a href={`#request-${ref}`} className="btn-primary">
               View request
             </a>
-            <button type="button" className="btn-outline" onClick={() => { setSubmitted(false); setAgreed(false); setDoc(""); }}>
+            <button type="button" className="btn-outline" onClick={() => { setSubmitted(false); setDoc(""); }}>
               Make another request
             </button>
           </div>
@@ -359,28 +356,6 @@ export default function NewRequest() {
             </div>
           </Section>
 
-          <Section title="7. Data privacy agreement">
-            <label className={`flex cursor-pointer items-start gap-3 rounded-3xl border p-5 text-sm leading-relaxed text-fg/80 ${errs.agreed ? "border-red-500 bg-red-500/5" : "border-fg/15 bg-fg/[0.03]"}`}>
-              <input
-                id="agree"
-                type="checkbox"
-                aria-invalid={errs.agreed ? "true" : undefined}
-                checked={agreed}
-                onChange={(e) => {
-                  setAgreed(e.target.checked);
-                  clearErr("agreed");
-                }}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent"
-              />
-              <span>
-                I have read the <PrivacyLink /> and I agree that the Registrar's Office may collect and process my
-                personal information and attached files to handle this request, as allowed by the Data Privacy Act of
-                2012 (RA 10173).
-              </span>
-            </label>
-            {redText(errs.agreed)}
-          </Section>
-
           <div className="flex flex-wrap items-center justify-between gap-5 border-t border-fg/10 pt-8">
             <p className="min-w-0 text-sm text-fg/65">
               You are requesting <strong className="font-semibold text-fg">{doc || "(choose a document)"}</strong>, {copies}{" "}
@@ -406,6 +381,9 @@ export default function NewRequest() {
               {error}
             </p>
           )}
+          <p className="text-center text-xs leading-snug text-fg/60">
+            By submitting this request, you agree to our <TermsLink /> and <PrivacyLink>Privacy Statement</PrivacyLink>.
+          </p>
         </form>
         </>
       )}

@@ -5,6 +5,14 @@ import { formatWhen } from "./recycleStore.js";
 import { useDraft } from "../../lib/useDraft.js";
 import StaffMessageDialog, { useStaffUnread } from "./StaffMessageDialog.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
+import StatusFilter from "../shared/StatusFilter.jsx";
+
+// choices for the dropdown, only superadmins see it
+const FILTERS = [
+  { id: "all", label: "All accounts" },
+  { id: "staff", label: "Registrars only" },
+  { id: "superadmin", label: "Superadmins only" },
+];
 
 // other registrar staff and if they are online
 // superadmins also see the other superadmins (the server decides who is listed)
@@ -37,10 +45,22 @@ export default function StaffOnline({ rows, error }) {
   const [chatId, setChatId] = useDraft("staff-chat-open", "");
   const chatWith = rows?.find((s) => s.id === chatId) || null;
   const isSuper = getWorkspace().isSuper;
+  // which accounts to list. kept after refresh
+  const [filter, setFilter] = useDraft("online-filter", "all");
+  const picked = FILTERS.some((f) => f.id === filter) ? filter : "all";
+  const shown = rows && isSuper && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
+  const countOf = (id) => (rows || []).filter((s) => id === "all" || s.role === id).length;
   return (
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
-      <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Registrar staff"}</p>
-      <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Registrar staff"}</p>
+          <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
+        </div>
+        {isSuper && rows && rows.length > 0 && (
+          <StatusFilter id="online-filter" label="Show registrars or superadmins" filters={FILTERS} value={picked} onChange={setFilter} count={countOf} width="sm:w-64" />
+        )}
+      </div>
       {error && <p className="mt-4 text-sm text-red-500" role="alert">{error}</p>}
       {!rows ? (
         !error && <p className="mt-6 text-sm text-fg/65" role="status">Loading…</p>
@@ -48,9 +68,13 @@ export default function StaffOnline({ rows, error }) {
         <p className="mt-6 text-sm text-fg/65" role="status">
           {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no other registrar staff accounts yet."}
         </p>
+      ) : shown.length === 0 ? (
+        <p className="mt-6 text-sm text-fg/65" role="status">
+          {picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
+        </p>
       ) : (
         <ul className="mt-4">
-          {rows.map((s) => (
+          {shown.map((s) => (
             <li
               key={s.id}
               className={`flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 pt-4 last:border-b-0 ${!s.online && s.last_seen ? "pb-10" : "pb-4"}`}

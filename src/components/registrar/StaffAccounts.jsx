@@ -408,7 +408,7 @@ export default function StaffAccounts() {
   const tabs = [
     { id: "register", label: "Register account" },
     { id: "list", label: "Registered accounts", count: accounts.length },
-    { id: "online", label: "Online staff", count: online.rows?.filter((s) => s.online).length },
+    { id: "online", label: "Online accounts", count: online.rows?.filter((s) => s.online).length },
   ];
   // left and right arrow keys switch tabs
   const onTabKey = (e) => {

@@ -4,8 +4,10 @@ import { errorText } from "./requestsApi.js";
 import { formatWhen } from "./recycleStore.js";
 import { useDraft } from "../../lib/useDraft.js";
 import StaffMessageDialog, { useStaffUnread } from "./StaffMessageDialog.jsx";
+import { getWorkspace } from "../superadmin/workspace.js";
 
 // other registrar staff and if they are online
+// superadmins also see the other superadmins (the server decides who is listed)
 // rows is null while loading
 export function useOnlineStaff() {
   const [state, setState] = useState({ rows: null, error: "" });
@@ -34,21 +36,31 @@ export default function StaffOnline({ rows, error }) {
   // person whose chat is open. kept after refresh
   const [chatId, setChatId] = useDraft("staff-chat-open", "");
   const chatWith = rows?.find((s) => s.id === chatId) || null;
+  const isSuper = getWorkspace().isSuper;
   return (
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
-      <p className="eyebrow !text-[11px]">Registrar staff</p>
+      <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Registrar staff"}</p>
       <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
       {error && <p className="mt-4 text-sm text-red-500" role="alert">{error}</p>}
       {!rows ? (
         !error && <p className="mt-6 text-sm text-fg/65" role="status">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="mt-6 text-sm text-fg/65" role="status">There are no other registrar staff accounts yet.</p>
+        <p className="mt-6 text-sm text-fg/65" role="status">
+          {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no other registrar staff accounts yet."}
+        </p>
       ) : (
         <ul className="mt-4">
           {rows.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 py-4 last:border-b-0">
               <div className="min-w-0">
-                <p className="font-semibold">{s.name}</p>
+                <p className="font-semibold">
+                  {s.name}
+                  {isSuper && s.role && (
+                    <span className="ml-2 rounded-full bg-fg/10 px-2.5 py-0.5 align-middle text-xs font-semibold text-fg/70">
+                      {s.role === "superadmin" ? "Superadmin" : "Registrar"}
+                    </span>
+                  )}
+                </p>
                 <p className="mt-1 break-words text-sm text-fg/65">{s.email}</p>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-3">

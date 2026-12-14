@@ -10,6 +10,8 @@ import { supabase, emailForId, getProfile, getRole, setRemember, signInWithId } 
 import { signInSuperadmin } from "../superadmin/session.js";
 import EmailInput from "../EmailInput.jsx";
 
+const NO_PASSWORD = "Enter your password.";
+
 // fits one screen when it can and scrolls when it can't, sizes scale with window height
 const v = (min, vh, max) => `clamp(${min}rem, ${vh}vh, ${max}rem)`;
 
@@ -46,6 +48,12 @@ export default function SignIn() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    // nothing is sent unless both fields are filled in
+    const missing = !String(form.get("user-id")).trim() ? "user-id" : !form.get("password") ? "password" : "";
+    if (missing) {
+      event.currentTarget.elements[missing].focus();
+      return setError(missing === "password" ? NO_PASSWORD : "Enter your email address.");
+    }
     if (!supabase) return setError("Sign-in is not set up yet. Add the Supabase keys to .env.local.");
     setBusy(true);
     setError("");
@@ -197,7 +205,9 @@ export default function SignIn() {
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   style={{ paddingBlock: v(0.45, 1.6, 0.875) }}
-                  className={`${field} pr-24`}
+                  aria-invalid={error === NO_PASSWORD ? "true" : undefined}
+                  aria-describedby={error === NO_PASSWORD ? "sign-in-error" : undefined}
+                  className={`${field} pr-24 ${error === NO_PASSWORD ? "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30" : ""}`}
                 />
                 <button
                   type="button"
@@ -211,7 +221,7 @@ export default function SignIn() {
             </div>
 
             {error && (
-              <p role="alert" className="text-sm font-semibold text-red-500">
+              <p id="sign-in-error" role="alert" className="text-sm font-semibold text-red-500">
                 {error}
               </p>
             )}

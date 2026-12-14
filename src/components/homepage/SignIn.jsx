@@ -10,7 +10,9 @@ import { supabase, emailForId, getProfile, getRole, setRemember, signInWithId } 
 import { signInSuperadmin } from "../superadmin/session.js";
 import EmailInput from "../EmailInput.jsx";
 
+const NO_EMAIL = "Enter your email address.";
 const NO_PASSWORD = "Enter your password.";
+const redField = "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30";
 
 // fits one screen when it can and scrolls when it can't, sizes scale with window height
 const v = (min, vh, max) => `clamp(${min}rem, ${vh}vh, ${max}rem)`;
@@ -52,7 +54,7 @@ export default function SignIn() {
     const missing = !String(form.get("user-id")).trim() ? "user-id" : !form.get("password") ? "password" : "";
     if (missing) {
       event.currentTarget.elements[missing].focus();
-      return setError(missing === "password" ? NO_PASSWORD : "Enter your email address.");
+      return setError(missing === "password" ? NO_PASSWORD : NO_EMAIL);
     }
     if (!supabase) return setError("Sign-in is not set up yet. Add the Supabase keys to .env.local.");
     setBusy(true);
@@ -184,8 +186,15 @@ export default function SignIn() {
                 onChange={(e) => setUserId(e.target.value)}
                 placeholder="you@example.com"
                 style={{ paddingBlock: v(0.45, 1.6, 0.875) }}
-                className={`${field} mt-1.5`}
+                aria-invalid={error === NO_EMAIL ? "true" : undefined}
+                aria-describedby={error === NO_EMAIL ? "sign-in-error" : undefined}
+                className={`${field} mt-1.5 ${error === NO_EMAIL ? redField : ""}`}
               />
+              {error === NO_EMAIL && (
+                <p id="sign-in-error" role="alert" className="mt-2 text-sm font-semibold text-red-500">
+                  {error}
+                </p>
+              )}
             </div>
 
             <div>
@@ -207,7 +216,7 @@ export default function SignIn() {
                   style={{ paddingBlock: v(0.45, 1.6, 0.875) }}
                   aria-invalid={error === NO_PASSWORD ? "true" : undefined}
                   aria-describedby={error === NO_PASSWORD ? "sign-in-error" : undefined}
-                  className={`${field} pr-24 ${error === NO_PASSWORD ? "!border-red-500 focus:!border-red-500 focus:!ring-red-500/30" : ""}`}
+                  className={`${field} pr-24 ${error === NO_PASSWORD ? redField : ""}`}
                 />
                 <button
                   type="button"
@@ -220,7 +229,7 @@ export default function SignIn() {
               </div>
             </div>
 
-            {error && (
+            {error && error !== NO_EMAIL && (
               <p id="sign-in-error" role="alert" className="text-sm font-semibold text-red-500">
                 {error}
               </p>

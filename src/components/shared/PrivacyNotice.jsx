@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useScrollLock } from "../../lib/useScrollLock.js";
 import { registrar } from "../../data.js";
 
 // Data Privacy Act notice and consent text
@@ -33,19 +35,20 @@ export function PrivacyModal({ open, onClose }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  // the page behind cannot scroll until the pop-up is closed
+  useScrollLock(open);
 
   if (!open) return null;
-  return (
+  // drawn straight on the page, so it is centered on the screen and not trapped inside a card
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="privacy-title"
-        onClick={(e) => e.stopPropagation()}
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col rounded-[2rem] border border-fg/15 bg-panel p-5 text-fg shadow-2xl sm:p-9"
       >
         <p className="eyebrow !text-[11px]">Republic Act No. 10173</p>
@@ -83,7 +86,8 @@ export function PrivacyModal({ open, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

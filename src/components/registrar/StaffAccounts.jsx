@@ -146,8 +146,8 @@ function RegisterForm({ onRegistered }) {
             error={errors.password}
             hint={form.password ? undefined : "Share it with the person privately."}
           >
-            <div className="flex gap-2">
-              <div className="relative min-w-0 flex-1">
+            <div className="flex flex-wrap gap-2">
+              <div className="relative min-w-0 grow basis-56">
                 <input {...props("password")} type={showPassword ? "text" : "password"} autoComplete="new-password" className={`${props("password").className} pr-20`} placeholder="Type or generate one" />
                 <button
                   type="button"

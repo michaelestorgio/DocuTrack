@@ -1,65 +1,55 @@
-# DocuTrack (front end)
+## ✨ Features
 
-React + Tailwind CSS (Vite). Front end only, no backend.
+### 📄 Document Requests
+- Students and alumni can file requests for school documents, with a choice of document, number of copies (1–99), and purpose
+- Every request gets a unique reference number (e.g. `DT-2026-00001`)
+- Configurable fees and processing days per document, purpose, and payment option
+- Optional file attachments for supporting documents
+- Requesters can cancel a request and give a reason
 
-```bash
-npm install
-npm run dev
-```
+### 🔄 Request Tracking
+- Clear status pipeline: **Awaiting payment → Under review → Action needed → Processing → Ready for pick-up → Completed** (or **Cancelled**)
+- Full audit trail of every status change, with who made it, when, and any note
+- Correction notes when a request needs changes from the requester
 
-## Folder layout
+### 💳 Payments
+- GCash payment support (account name and number)
+- Upload payment receipts, with a payment note field
+- Request totals computed automatically
 
-```
-src/
-├── App.jsx, main.jsx, index.css, data.js
-├── assets/                       logo
-└── components/
-    ├── homepage/                 Navbar, Hero, Documents, HowItWorks, Monitoring, RegistrarInfo, Footer, SignIn
-    ├── requester/                Dashboard, NewRequest, MyRequests, RequestStatus, Notifications, Help
-    ├── registrar/                StaffOverview, StaffInsights, archiveStore.js, ConfirmDialog, StaffRequests, StaffRequestDetail, StaffManage, StaffAccounts, accountStore.js, StaffParts, staffStore.js, optionsStore.js
-    └── shared/                   DashboardShell (sidebar + layout), Icons, ThemeToggle
-```
+### 💬 Messaging
+- Per-request chat between requesters and staff (send, edit, and unsend messages)
+- Staff-to-staff direct messaging with read receipts
+- Staff online/offline presence indicator
 
-## Recycle bin (registrar)
+### 🔔 Notifications
+- In-app notifications for request updates
+- Automated status emails through an email outbox with retry tracking (pending → sending → sent/failed)
 
-Deleting a request (Requests list or request page) or an option (Manage options) moves it to **Recycle bin**
-(`#staff-recycle`) instead of erasing it. Each entry records who deleted it (name and staff ID) and the date and time.
-**Restore** puts the item back where it was; **Delete forever** removes it from the bin for good. Right after a delete,
-an **Undo** notice appears. State lives in `src/components/registrar/recycleStore.js`; swap it for backend calls
-(a `deleted_at` and `deleted_by` column per record works well).
+### ⭐ Feedback
+- Requesters rate both the service and the system (1–5) with optional comments and survey answers
 
-## Accounts (registrar)
+### 👤 Accounts & Roles
+- Role-based access: **Student, Alumni, Staff, Superadmin**
+- Detailed profiles (name, contact info, student number, program, graduation year, schools attended)
+- Sign in with ID (custom login-by-ID flow)
+- Staff and superadmin tools for managing accounts
+- Self-service account management, including email change with verification code
 
-**Accounts** (`#staff-accounts`, between Manage options and Recycle bin) lets the registrar register a sign-in for a
-Student, Alumni or Registrar staff member: full name, ID number, email and a password (type one or press
-**Generate password**). It checks for empty fields, a valid email, a password of at least 8 characters, and duplicate
-ID numbers or emails. After registering, the password is shown once so it can be handed over. The list below the form
-can be filtered by account type and searched.
+### 🛠️ Admin & Management
+- Manage selectable documents, purposes, and payment options (reorder, enable/disable, set fees)
+- Editable Help / FAQ section
+- School year management: open, close, save, and reopen school years, with per-year statistics (totals, documents, purposes, payments)
+- Soft-delete with restore and permanent purge (recycle-bin style) for requests, accounts, options, FAQs, and feedback, with superadmin tracking
 
-**Delete** moves a Student or Alumni account to the recycle bin (Restore and Undo work like for requests). Registrar
-staff accounts are protected and cannot be deleted, enforced in `accountStore.js` (`canDelete`) as well as in the UI.
-State lives in `src/components/registrar/accountStore.js`; swap it for backend calls (hash passwords on the server
-and enforce the staff rule there too). The sign-in page is still a stub and does not check these accounts yet.
+### 🎨 Personalization
+- Theme options: Gold & Green, Dark Gold, Dark Green, Light
+- Saved per-user preferences
 
-## Superadmin (developer)
+### 🔐 Security
+- Row Level Security enabled on every table
+- Server-side logic in Supabase Edge Functions (`account-self`, `manage-accounts`, `login-id`, `send-status-email`)
 
-On the sign-in page choose **Registrar staff** and enter ID `SUPADMIN-0001` with the developer's password
-(set in `src/components/superadmin/session.js`). It opens `#superadmin`.
-
-So far it has **Overview**, **Requests** (including the request page) and **Manage options** (`#superadmin-manage`)
-and **Accounts** (`#superadmin-accounts`), the same screens as the registrar's. On Manage options the superadmin can turn documents, purposes and
-payment methods on or off, add, edit and delete them. Deletes are recorded under the superadmin's name and go to the
-registrar's recycle bin.
-
-Accounts works like the registrar's, with one difference: the superadmin can also **delete registrar staff accounts**
-(`canDelete` in `accountStore.js`; the registrar still cannot). The superadmin's own ID is reserved and is not in the list.
-
-## Superadmin recycle bin
-
-**Recycle bin** (`#superadmin-recycle`, last in the superadmin menu) receives whatever the registrar deletes forever
-(**Delete forever** or **Delete all** in the registrar's recycle bin). Each entry keeps who deleted it and when, plus who
-deleted it forever and when. **Restore** puts the item in the registrar's recycle bin again, where it can be
-restored as usual. **Delete forever** here is the only place anything is really erased. State lives in `recycleStore.js`
-(`purgeEntry` and `purgeMany` forward to the superadmin; `sendBackToRegistrar`, `purgeFromSuperBin` and `purgeManyFromSuper` are the superadmin's actions); swap it for backend calls.
-
-The check runs in the browser only and is not secure. Move it to a server before real use.
+## 🧰 Tech Stack
+- **Backend:** Supabase (PostgreSQL, Auth, Edge Functions, Row Level Security)
+- **Frontend:** React, Javascript, Tailwind

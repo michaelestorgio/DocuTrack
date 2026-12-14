@@ -60,3 +60,21 @@ export function stageDates(events, filedAt, count = 5) {
   }
   return out;
 }
+
+// who handled each of the five stages (full name)
+// Submitted: the requester who filed it
+// Under review: the staff who finished the review (approved it or asked for a correction)
+// the other stages: the staff who moved the request into that status
+export function stageActors(events, count = 5) {
+  const out = Array(count).fill(null);
+  const filing = events.find((e) => e.from === null && e.by?.name);
+  if (filing) out[0] = { label: "Submitted by", name: filing.by.name };
+  for (const e of events) {
+    if (!e.changed || !e.by?.name) continue;
+    const who = { label: "Handled by", name: e.by.name };
+    if (e.from === "Under review" && !out[1]) out[1] = who;
+    const stage = e.to === "Action needed" ? -1 : staffStatuses[e.to]?.stage;
+    if (stage >= 2 && stage < count && !out[stage]) out[stage] = who;
+  }
+  return out;
+}

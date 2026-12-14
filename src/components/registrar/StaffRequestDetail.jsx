@@ -12,7 +12,7 @@ import { trashRequest } from "./recycleStore.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { loadSavedGcash, saveGcash } from "./savedGcash.js";
 import RequestChat from "../shared/RequestChat.jsx";
-import { useRequestHistory, stageDates, whenLabel } from "./historyStore.js";
+import { useRequestHistory, stageDates, stageActors, whenLabel } from "./historyStore.js";
 import { attachmentName, hasStoredAttachment, attachmentLink, isGcash, totalLabel } from "./requestsApi.js";
 
 const dot = {
@@ -30,6 +30,7 @@ export default function StaffRequestDetail({ reference }) {
   const r = requests.find((x) => x.ref === reference);
   const history = useRequestHistory(r?.ref, { refreshKey: `${r?.status}|${r?.receipt}|${r?.gcashNumber}` });
   const dates = stageDates(history.events, r?.filedAt);
+  const actors = stageActors(history.events);
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useDraft(`asking-${reference}`, false);
   const [reason, setReason] = useDraft(`reason-${reference}`, correctionReasons[0]);
@@ -277,6 +278,11 @@ export default function StaffRequestDetail({ reference }) {
                         )}
                         {state !== "todo" && dates[i] && (
                           <p className="mt-0.5 text-sm tabular-nums text-fg/55">{whenLabel(dates[i])}</p>
+                        )}
+                        {state !== "todo" && actors[i] && (
+                          <p className="mt-0.5 text-sm text-fg/55">
+                            {actors[i].label} <span className="font-semibold text-fg/80">{actors[i].name}</span>
+                          </p>
                         )}
                       </div>
                     </li>

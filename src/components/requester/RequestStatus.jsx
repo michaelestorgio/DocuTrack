@@ -3,7 +3,7 @@ import { Icon } from "../shared/Icons.jsx";
 import ThemeToggle from "../shared/ThemeToggle.jsx";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { requestStages, statusFlow, staffStatuses } from "../../data.js";
-import { useRequestHistory, stageDates, whenLabel } from "../registrar/historyStore.js";
+import { useRequestHistory, stageDates, stageActors, whenLabel } from "../registrar/historyStore.js";
 import { useMyRequests, profileView, submitReceipt, submitCorrection, canCancel } from "./myRequestsStore.js";
 import { isGcash, attachmentName, totalLabel } from "../registrar/requestsApi.js";
 import ProfileMenu from "../shared/ProfileMenu.jsx";
@@ -216,6 +216,7 @@ export default function RequestStatus({ reference, from }) {
   const fromNotifications = from === "notifications";
   const history = useRequestHistory(item?.ref, { refreshKey: `${item?.status}|${item?.receipt}` });
   const dates = stageDates(history.events, item?.filedAt);
+  const actors = stageActors(history.events);
 
   return (
     <DashboardShell active={fromNotifications ? "Notifications" : "My requests"}>
@@ -309,6 +310,11 @@ export default function RequestStatus({ reference, from }) {
                         <p className="mt-1 text-fg/65">{note}</p>
                         {state !== "todo" && dates[i] && (
                           <p className="mt-0.5 text-sm tabular-nums text-fg/55">{whenLabel(dates[i])}</p>
+                        )}
+                        {state !== "todo" && actors[i] && (
+                          <p className="mt-0.5 text-sm text-fg/55">
+                            {actors[i].label} <span className="font-semibold text-fg/80">{actors[i].name}</span>
+                          </p>
                         )}
                       </div>
                     </li>

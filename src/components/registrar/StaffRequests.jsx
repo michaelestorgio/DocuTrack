@@ -212,8 +212,7 @@ export default function StaffRequests() {
                 </span>
                 <span className="text-fg/70">{r.filed}</span>
                 <span className="flex flex-col items-start gap-2">
-                  <StatusBadge status={r.status} />
-                  <DelayedBadge info={delayed.get(r.ref)} />
+                  {delayed.has(r.ref) ? <DelayedBadge info={delayed.get(r.ref)} /> : <StatusBadge status={r.status} />}
                   <ReplyBadge show={needsReply.has(r.ref)} />
                 </span>
                 <span className="flex items-center justify-self-end gap-4">
@@ -241,8 +240,7 @@ export default function StaffRequests() {
                   {r.ref}
                 </label>
                 <span className="flex flex-col items-end gap-2">
-                  <StatusBadge status={r.status} />
-                  <DelayedBadge info={delayed.get(r.ref)} />
+                  {delayed.has(r.ref) ? <DelayedBadge info={delayed.get(r.ref)} /> : <StatusBadge status={r.status} />}
                   <ReplyBadge show={needsReply.has(r.ref)} />
                 </span>
               </div>

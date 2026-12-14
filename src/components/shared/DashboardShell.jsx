@@ -8,6 +8,9 @@ import { useNotifications, unreadCount } from "../requester/notificationsStore.j
 import { useNewRequestCount } from "../registrar/newRequestsStore.js";
 import { useStaffUnread } from "../registrar/StaffMessageDialog.jsx";
 import { useNeedsReply } from "./RequestChat.jsx";
+import { useStaffRequests } from "../registrar/staffStore.js";
+import { useRequestOptions } from "../registrar/optionsStore.js";
+import { delayOf } from "../registrar/delay.js";
 
 // count of unread notifications
 function UnreadBadge() {
@@ -33,6 +36,22 @@ function NewRequestsBadge({ active }) {
     >
       <span className="sr-only">{n} new {n === 1 ? "request" : "requests"} </span>
       <span aria-hidden="true">{n > 99 ? "99+" : n}</span>
+    </span>
+  );
+}
+
+// exclamation point when at least one request is delayed
+function DelayedMark() {
+  const requests = useStaffRequests();
+  const { documents } = useRequestOptions();
+  const now = new Date();
+  const n = requests.filter((r) => delayOf(r, documents, now)).length;
+  if (!n) return null;
+  const label = `${n} delayed ${n === 1 ? "request" : "requests"}`;
+  return (
+    <span title={label} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
+      <span className="sr-only">{label} </span>
+      <span aria-hidden="true">!</span>
     </span>
   );
 }
@@ -191,7 +210,12 @@ export function DashboardShell({ active, children, nav = dashboard.nav, office =
               <Icon name={item.icon} className="h-5 w-5" />
               {item.label}
               {item.label === "Notifications" && <UnreadBadge />}
-              {item.label === "Requests" && <NewRequestsBadge active={item.label === active} />}
+              {item.label === "Requests" && (
+                <span className="ml-auto flex items-center gap-2">
+                  <NewRequestsBadge active={item.label === active} />
+                  <DelayedMark />
+                </span>
+              )}
               {item.label === "Messages" && <MessagesBadge active={item.label === active} />}
             </a>
           ))}

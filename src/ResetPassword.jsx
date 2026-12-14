@@ -20,12 +20,15 @@ export default function ResetPassword() {
   }, []);
 
   const sendCode = async () => {
+    // only an explicit "no" stops here, so reset still works if the check itself fails
+    const { data: registered } = await supabase.rpc("email_registered", { p_email: email.trim() });
+    if (registered === false) return setMessage("This email is not registered.");
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/?reset=1` });
     if (error) return setMessage(error.message);
     sessionStorage.setItem(SENT_TO, email.trim());
     setSent(true);
     setCode("");
-    setMessage("If that email has an account, we sent a code to it. Check your inbox and spam folder.");
+    setMessage("We sent a code to your email. Check your inbox and spam folder.");
   };
 
   // a correct code signs the user in, so they can set a new password

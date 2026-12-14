@@ -11,6 +11,8 @@ export default function ResetPassword() {
   const [sent, setSent] = useState(() => !!sessionStorage.getItem(SENT_TO));
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [show, setShow] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function ResetPassword() {
 
   const savePassword = async () => {
     if (passwordProblem(password)) return setMessage(passwordProblem(password));
+    if (password !== confirm) return setMessage("The two passwords do not match.");
     const { error } = await supabase.auth.updateUser({ password });
     if (error) return setMessage(error.message);
     // sign out so they use the new password to sign in
@@ -67,8 +70,20 @@ export default function ResetPassword() {
       <h1 className="font-display text-3xl font-semibold">{session ? "Set a new password" : sent ? "Enter your code" : "Reset password"}</h1>
       {session ? (
         <>
-          <input key="new" type="password" required autoComplete="new-password" aria-label="New password"
-            value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className={field} />
+          {[
+            ["new", "New password", password, setPassword],
+            ["confirm", "Confirm new password", confirm, setConfirm],
+          ].map(([key, label, value, setValue]) => (
+            <div key={key} className="relative">
+              <input type={show ? "text" : "password"} required autoComplete="new-password" aria-label={label}
+                value={value} onChange={(e) => setValue(e.target.value)} placeholder={label} className={`${field} w-full pr-20`} />
+              <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-fg/[0.08] px-3 py-1.5 text-xs font-semibold transition hover:bg-fg/15">
+                {show ? "Hide" : "Show"}
+              </button>
+            </div>
+          ))}
+          {confirm && confirm !== password && <p className="-mt-2 text-sm text-red-500">The two passwords do not match.</p>}
           <PasswordChecklist value={password} className="!mt-0 text-sm" />
         </>
       ) : sent ? (

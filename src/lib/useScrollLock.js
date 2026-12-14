@@ -11,11 +11,12 @@ export function useScrollLock(active) {
     const html = document.documentElement;
     const body = document.body;
     if (locks === 0) {
-      saved = { htmlOverflow: html.style.overflow, bodyOverflow: body.style.overflow, bodyPadding: body.style.paddingRight };
+      saved = { htmlOverflow: html.style.overflow, bodyPadding: body.style.paddingRight };
       // keep the page from jumping sideways when the scrollbar disappears
       const bar = window.innerWidth - html.clientWidth;
+      // only html is locked. locking body too would make it a scroll container
+      // and the sticky sidebar would scroll away with the page
       html.style.overflow = "hidden";
-      body.style.overflow = "hidden";
       if (bar > 0) body.style.paddingRight = `${bar}px`;
     }
     locks += 1;
@@ -23,7 +24,6 @@ export function useScrollLock(active) {
       locks -= 1;
       if (locks === 0 && saved) {
         html.style.overflow = saved.htmlOverflow;
-        body.style.overflow = saved.bodyOverflow;
         body.style.paddingRight = saved.bodyPadding;
         saved = null;
       }

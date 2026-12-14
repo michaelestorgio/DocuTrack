@@ -2,7 +2,7 @@ import { useDraft } from "../../lib/useDraft.js";
 import React, { useEffect, useState } from "react";
 import { supabase, passwordProblem } from "../../lib/supabase.js";
 import { callSelf } from "../../lib/accountSelf.js";
-import { programs, admissionTypes, suffixes, genders, years, today } from "../../lib/profileOptions.js";
+import { programs, admissionTypes, suffixes, genders, years, today, studentNumberOk, STUDENT_NUMBER_ERROR } from "../../lib/profileOptions.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
 import Select from "./Select.jsx";
 import EmailInput from "../EmailInput.jsx";
@@ -109,6 +109,11 @@ export function InfoTab({ profile, onSaved, onCancel }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    // student number is 8 digits, no dash
+    if (isLearner && !studentNumberOk(form.studentNumber)) {
+      setErrors({ studentNumber: form.studentNumber.trim() ? STUDENT_NUMBER_ERROR : "Enter your student number." });
+      return document.getElementById("me-studentNumber")?.focus();
+    }
     setBusy(true);
     const res = await callSelf({ action: "update_profile", fields: form });
     setBusy(false);
@@ -173,7 +178,7 @@ export function InfoTab({ profile, onSaved, onCancel }) {
           <h3 className="eyebrow mt-8 !text-[11px]">School record</h3>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="me-studentNumber" label="Student number" error={errors.studentNumber} hint="Each student number can belong to one account only.">
-              <input {...props("studentNumber")} type="text" autoComplete="off" maxLength={30} />
+              <input {...props("studentNumber")} type="text" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="e.g. 20190531" />
             </Field>
             <Field id="me-admittedAs" label="Admitted as" error={errors.admittedAs}>
               <Select {...props("admittedAs")}>{opts(admissionTypes, "Choose one", form.admittedAs)}</Select>

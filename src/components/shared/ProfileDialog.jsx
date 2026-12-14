@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase, getProfile, passwordProblem } from "../../lib/supabase.js";
 import { callSelf, notifyProfileChanged } from "../../lib/accountSelf.js";
-import { programs, admissionTypes, suffixes, genders, years, today } from "../../lib/profileOptions.js";
+import { programs, admissionTypes, suffixes, genders, years, today, studentNumberOk, STUDENT_NUMBER_ERROR } from "../../lib/profileOptions.js";
 import { setWorkspaceUser } from "../superadmin/workspace.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
 
@@ -106,6 +106,11 @@ function InfoTab({ profile, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    // student number is 8 digits, no dash
+    if (isLearner && !studentNumberOk(form.studentNumber)) {
+      setErrors({ studentNumber: form.studentNumber.trim() ? STUDENT_NUMBER_ERROR : "Enter your student number." });
+      return document.getElementById("me-studentNumber")?.focus();
+    }
     setBusy(true);
     const res = await callSelf({ action: "update_profile", fields: form });
     setBusy(false);
@@ -170,7 +175,7 @@ function InfoTab({ profile, onSaved }) {
           <h3 className="eyebrow mt-8 !text-[11px]">School record</h3>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field id="me-studentNumber" label="Student number" error={errors.studentNumber} hint="Each student number can belong to one account only.">
-              <input {...props("studentNumber")} type="text" autoComplete="off" maxLength={30} />
+              <input {...props("studentNumber")} type="text" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="e.g. 20190531" />
             </Field>
             <Field id="me-admittedAs" label="Admitted as" error={errors.admittedAs}>
               <select {...props("admittedAs")}>{opts(admissionTypes, "Choose one", form.admittedAs)}</select>

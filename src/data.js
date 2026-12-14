@@ -140,8 +140,8 @@ export const signIn = {
   title: "Let\u2019s get your documents moving",
   intro: "Use your email address and password to request documents and track them.",
   roles: [
-    { id: "student", label: "Student", idLabel: "Student ID number", placeholder: "e.g. 2023-01482" },
-    { id: "alumni", label: "Alumni", idLabel: "Former student number", placeholder: "e.g. 2019-00531" },
+    { id: "student", label: "Student", idLabel: "Student ID number", placeholder: "e.g. 20230148" },
+    { id: "alumni", label: "Alumni", idLabel: "Former student number", placeholder: "e.g. 20190531" },
     { id: "staff", label: "Registrar staff", idLabel: "Staff ID number", placeholder: "Enter your staff ID" },
   ],
   copyright: "\u00a9 2026 College of St. Catherine Quezon City",

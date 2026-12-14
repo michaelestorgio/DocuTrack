@@ -6,7 +6,7 @@ import { PrivacyLink } from "../shared/PrivacyNotice.jsx";
 import { TermsLink } from "../shared/TermsOfUse.jsx";
 import { supabase, MIN_PASSWORD, passwordProblem } from "../../lib/supabase.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
-import { programs, admissionTypes, mobileOk, phoneOk, years, today } from "../../lib/profileOptions.js";
+import { programs, admissionTypes, mobileOk, phoneOk, studentNumberOk, STUDENT_NUMBER_ERROR, years, today } from "../../lib/profileOptions.js";
 import Select from "../shared/Select.jsx";
 import EmailInput from "../EmailInput.jsx";
 import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
@@ -118,6 +118,7 @@ export default function Register() {
     else if (form.birthDate >= today || form.birthDate < "1900-01-01") er.birthDate = "Check your date of birth.";
     if (!form.gender) er.gender = "Choose your gender.";
     if (!form.studentNumber.trim()) er.studentNumber = "Enter your student number.";
+    else if (!studentNumberOk(form.studentNumber)) er.studentNumber = STUDENT_NUMBER_ERROR;
     if (!form.program) er.program = "Choose your program.";
     if (!form.admittedAs) er.admittedAs = "Choose how you were admitted.";
     if (form.role === "alumni" && !form.yearGraduated) er.yearGraduated = "Choose the year you graduated.";
@@ -400,7 +401,7 @@ export default function Register() {
                     </div>
                   </div>
                   <Field id="reg-studentNumber" label="Student number" error={errors.studentNumber}>
-                    <input {...props("studentNumber")} type="text" autoComplete="off" maxLength={30} />
+                    <input {...props("studentNumber")} type="text" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="e.g. 20190531" />
                   </Field>
                   <Field id="reg-admittedAs" label="Admitted as" error={errors.admittedAs}>
                     <Select {...props("admittedAs")}>{options(admissionTypes, "Choose one")}</Select>

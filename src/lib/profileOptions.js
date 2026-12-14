@@ -15,6 +15,9 @@ export const suffixes = ["", "Jr.", "Sr.", "II", "III", "IV", "V"];
 export const genders = ["Female", "Male"];
 
 export const mobileOk = (s) => /^(09|\+639)\d{9}$/.test(s.replace(/[\s-]/g, ""));
+// student number: 8 digits and no dash, like 20190531
+export const studentNumberOk = (s) => /^\d{8}$/.test(String(s).trim());
+export const STUDENT_NUMBER_ERROR = "Use 8 digits with no dash, like 20190531.";
 export const phoneOk = (s) => /^[\d\s()+-]{7,20}$/.test(s);
 export const thisYear = new Date().getFullYear();
 export const years = Array.from({ length: thisYear - 1949 }, (_, i) => String(thisYear - i));

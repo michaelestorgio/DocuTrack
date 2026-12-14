@@ -4,6 +4,7 @@ import { useSavedState } from "../../lib/useSavedState.js";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeader, UndoNotice } from "./StaffParts.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
+import StatusFilter from "../shared/StatusFilter.jsx";
 import { usePaged, Pager } from "../shared/Pager.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
 import { signIn } from "../../data.js";
@@ -527,35 +528,30 @@ export default function StaffAccounts() {
                 Registered accounts
               </h2>
             </div>
-            <div>
-              <label htmlFor="acct-search" className="sr-only">
-                Search accounts
-              </label>
-              <input
-                id="acct-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search name, ID or email"
-                className={`${field} sm:w-72`}
+            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+              <div className="w-full sm:w-72">
+                <label htmlFor="acct-search" className="sr-only">
+                  Search accounts
+                </label>
+                <input
+                  id="acct-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search name, ID or email"
+                  className={field}
+                />
+              </div>
+              <StatusFilter
+                id="acct-filter"
+                label="Filter by account type"
+                filters={[{ id: "all", label: "All accounts" }, ...signIn.roles.map((r) => ({ id: r.id, label: r.label }))]}
+                value={filter}
+                onChange={setFilter}
+                count={(id) => (id === "all" ? accounts.length : count(id))}
+                width="sm:w-60"
               />
             </div>
-          </div>
-
-          <div role="group" aria-label="Filter by account type" className="mt-5 flex flex-wrap gap-2">
-            {[{ id: "all", label: "All", n: accounts.length }, ...signIn.roles.map((r) => ({ id: r.id, label: r.label, n: count(r.id) }))].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
-                  filter === f.id ? "bg-brand-gradient text-onbrand" : "border border-fg/20 text-fg/80 hover:border-fg/50"
-                }`}
-              >
-                {f.label} <span className="tabular-nums opacity-75">({f.n})</span>
-              </button>
-            ))}
           </div>
 
           {rows.length === 0 ? (

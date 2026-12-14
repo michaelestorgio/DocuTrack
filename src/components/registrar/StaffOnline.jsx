@@ -49,10 +49,14 @@ export default function StaffOnline({ rows, error }) {
   // which accounts to list. kept after refresh
   const [filter, setFilter] = useDraft("online-filter", "all");
   const picked = FILTERS.some((f) => f.id === filter) ? filter : "all";
-  const shown = rows && isSuper && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
+  const byRole = rows && isSuper && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
+  // search by name or email. kept after refresh
+  const [query, setQuery] = useDraft("online-search", "");
+  const q = query.trim().toLowerCase();
+  const shown = byRole && q ? byRole.filter((s) => `${s.name} ${s.email}`.toLowerCase().includes(q)) : byRole;
   const countOf = (id) => (rows || []).filter((s) => id === "all" || s.role === id).length;
-  // 4 accounts per page. goes back to page 1 when the dropdown changes
-  const paged = usePaged(shown ?? [], picked, 4, "page-online");
+  // 4 accounts per page. goes back to page 1 when the search or dropdown changes
+  const paged = usePaged(shown ?? [], `${picked}|${q}`, 4, "page-online");
   return (
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -60,8 +64,25 @@ export default function StaffOnline({ rows, error }) {
           <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Registrar staff"}</p>
           <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
         </div>
-        {isSuper && rows && rows.length > 0 && (
-          <StatusFilter id="online-filter" label="Show registrars or superadmins" filters={FILTERS} value={picked} onChange={setFilter} count={countOf} width="sm:w-64" />
+        {rows && rows.length > 0 && (
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <div className="w-full sm:w-72">
+              <label htmlFor="online-search" className="sr-only">
+                Search by name or email
+              </label>
+              <input
+                id="online-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search name or email"
+                className="glass w-full rounded-full border border-fg/20 px-5 py-3 text-sm font-semibold text-fg outline-none transition placeholder:font-normal placeholder:text-fg/45 hover:border-fg/45 focus:ring-2 focus:ring-accent/40"
+              />
+            </div>
+            {isSuper && (
+              <StatusFilter id="online-filter" label="Show registrars or superadmins" filters={FILTERS} value={picked} onChange={setFilter} count={countOf} width="sm:w-64" />
+            )}
+          </div>
         )}
       </div>
       {error && <p className="mt-4 text-sm text-red-500" role="alert">{error}</p>}
@@ -70,6 +91,10 @@ export default function StaffOnline({ rows, error }) {
       ) : rows.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
           {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no other registrar staff accounts yet."}
+        </p>
+      ) : shown.length === 0 && q ? (
+        <p className="mt-6 text-sm text-fg/65" role="status">
+          No accounts match “{query.trim()}”.
         </p>
       ) : shown.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">

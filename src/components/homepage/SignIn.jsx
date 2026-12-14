@@ -54,16 +54,21 @@ export default function SignIn() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    // nothing is sent unless both fields are filled in
-    const missing = !String(form.get("user-id")).trim() ? "user-id" : !form.get("password") ? "password" : "";
-    if (missing) {
-      event.currentTarget.elements[missing].focus();
-      return setError(missing === "password" ? NO_PASSWORD : role === "staff" ? NO_EMAIL : NO_SCHOOL_EMAIL);
+    // nothing is sent unless both fields are filled in. the email is checked first
+    const typed = String(form.get("user-id")).trim();
+    const elements = event.currentTarget.elements;
+    if (!typed) {
+      elements["user-id"].focus();
+      return setError(role === "staff" ? NO_EMAIL : NO_SCHOOL_EMAIL);
     }
     // students and alumni sign in with the school email only. staff can use any email
-    if (role !== "staff" && !schoolEmailOk(String(form.get("user-id")))) {
-      event.currentTarget.elements["user-id"].focus();
+    if (role !== "staff" && !schoolEmailOk(typed)) {
+      elements["user-id"].focus();
       return setError(SCHOOL_EMAIL_ERROR);
+    }
+    if (!form.get("password")) {
+      elements.password.focus();
+      return setError(NO_PASSWORD);
     }
     if (!supabase) return setError("Sign-in is not set up yet. Add the Supabase keys to .env.local.");
     setBusy(true);

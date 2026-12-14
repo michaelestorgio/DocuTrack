@@ -38,6 +38,8 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
   const [error, setError] = useState("");
   // message being edited, kept apart from the unsent draft
   const [editing, setEditing] = useState(null); // { id, body }
+  // asking "delete all messages?" before clearing the chat for this account only
+  const [confirmClear, setConfirmClear] = useState(false);
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -110,6 +112,22 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
     load();
   };
 
+  // delete the whole chat for me only, the other person keeps their messages
+  const clearChat = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    const { error: failed } = await supabase.rpc("clear_staff_chat", { p_with: person.id });
+    setBusy(false);
+    setConfirmClear(false);
+    if (failed) {
+      return setError(/clear_staff_chat|does not exist|schema cache/i.test(failed.message || "") ? "Deleting chats is not set up yet. Run supabase/clear_staff_chat.sql in Supabase." : errorText(failed));
+    }
+    setMessages([]);
+    setEditing(null);
+    onRead?.();
+  };
+
   // Enter sends, Shift+Enter is a new line, Esc cancels an edit
   const onKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) (editing ? saveEdit : send)(e);
@@ -132,9 +150,16 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
         <div className="shrink-0 border-b border-fg/10 px-6 py-5">
           <div className="flex items-center justify-between gap-4">
             <h2 id="staff-chat-title" className="min-w-0 truncate font-display text-xl font-semibold">{person.name}</h2>
-            <button type="button" onClick={onClose} aria-label="Close chat" className="shrink-0 rounded-full border border-fg/25 px-4 py-1.5 text-sm font-semibold transition hover:border-fg/50">
-              Close
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {messages?.length > 0 && !confirmClear && (
+                <button type="button" onClick={() => setConfirmClear(true)} className="rounded-full border border-fg/25 px-4 py-1.5 text-sm font-semibold text-red-500 transition hover:border-red-500/60">
+                  Delete all
+                </button>
+              )}
+              <button type="button" onClick={onClose} aria-label="Close chat" className="rounded-full border border-fg/25 px-4 py-1.5 text-sm font-semibold transition hover:border-fg/50">
+                Close
+              </button>
+            </div>
           </div>
           {/* full width, so status and email stay on one line */}
           <p className="mt-1 flex items-center gap-2 text-sm text-fg/65">
@@ -143,6 +168,21 @@ export default function StaffMessageDialog({ person, onClose, onRead }) {
             <span className="min-w-0 truncate">{person.email}</span>
           </p>
         </div>
+
+        {confirmClear && (
+          <div role="alertdialog" aria-label="Delete all messages" className="shrink-0 border-b border-fg/10 bg-red-500/10 px-6 py-4">
+            <p className="text-sm font-semibold">Delete all messages in this chat?</p>
+            <p className="mt-1 text-sm text-fg/70">This only removes them for you. {person.name.split(" ")[0]} will still see them.</p>
+            <div className="mt-3 flex gap-3">
+              <button type="button" onClick={() => setConfirmClear(false)} disabled={busy} className="rounded-full border border-fg/25 px-4 py-1.5 text-sm font-semibold transition hover:border-fg/50 disabled:opacity-60">
+                Cancel
+              </button>
+              <button type="button" onClick={clearChat} disabled={busy} className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
+                {busy ? "Deleting…" : "Delete all"}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4" aria-live="polite">
           {messages === null ? (

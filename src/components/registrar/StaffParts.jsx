@@ -3,7 +3,6 @@ import ThemeToggle from "../shared/ThemeToggle.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
 import { staffStatuses } from "../../data.js";
 import { restoreEntry } from "./recycleStore.js";
-import { daysWord } from "./delay.js";
 import ProfileMenu from "../shared/ProfileMenu.jsx";
 
 export const badgeTone = {
@@ -26,14 +25,7 @@ export function StatusBadge({ status }) {
 // red badge for a request past its expected processing time
 export function DelayedBadge({ info }) {
   if (!info) return null;
-  return (
-    <span className="inline-flex flex-col items-start gap-0.5">
-      <span className="inline-block whitespace-nowrap rounded-full bg-red-500/15 px-4 py-1.5 text-sm font-semibold text-red-500">Delayed</span>
-      <span className="text-xs text-fg/60">
-        {daysWord(info.late)} late (expected {daysWord(info.allowed)})
-      </span>
-    </span>
-  );
+  return <span className="inline-block whitespace-nowrap rounded-full bg-red-500/15 px-4 py-1.5 text-sm font-semibold text-red-500">Delayed</span>;
 }
 
 export function StaffHeaderRight({ children }) {

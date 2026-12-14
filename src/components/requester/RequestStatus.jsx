@@ -5,7 +5,7 @@ import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { requestStages, statusFlow, staffStatuses } from "../../data.js";
 import { useRequestHistory, stageDates, whenLabel } from "../registrar/historyStore.js";
 import { useMyRequests, profileView, submitReceipt, submitCorrection, canCancel } from "./myRequestsStore.js";
-import { isGcash, attachmentName } from "../registrar/requestsApi.js";
+import { isGcash, attachmentName, totalLabel } from "../registrar/requestsApi.js";
 import ProfileMenu from "../shared/ProfileMenu.jsx";
 import RequestChat from "../shared/RequestChat.jsx";
 import CancelRequestDialog from "./CancelRequestDialog.jsx";
@@ -57,6 +57,11 @@ function PaymentPanel({ item, onDone }) {
   return (
     <div className="mt-8 rounded-3xl border border-accent/30 bg-accent/10 p-6">
       <h3 className="font-display text-xl font-semibold">Payment</h3>
+      {item.total != null && (
+        <p className="mt-2 text-fg/80">
+          Amount to pay: <strong className="font-display text-2xl font-semibold tabular-nums text-fg">{totalLabel(item.total)}</strong>
+        </p>
+      )}
       {!isGcash(item) ? (
         <p className="mt-2 text-fg/80">
           Pay the document fee at the Registrar&rsquo;s Office. Staff confirm your payment and then start preparing your document.
@@ -249,6 +254,12 @@ export default function RequestStatus({ reference, from }) {
                   <p className="mt-3 text-fg/65">
                     {item.ref} &middot; Filed {item.filed}
                   </p>
+                  {item.total != null && (
+                    <p className="mt-2 text-lg">
+                      <span className="text-fg/65">Total payment: </span>
+                      <strong className="font-semibold tabular-nums">{totalLabel(item.total)}</strong>
+                    </p>
+                  )}
                 </div>
                 <span className={`rounded-full px-5 py-2 text-sm font-semibold ${statusTone[item.tone]}`}>
                   {item.status}

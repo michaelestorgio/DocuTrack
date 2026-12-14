@@ -13,16 +13,14 @@ import ProfileMenu from "../shared/ProfileMenu.jsx";
 import { useRequestOptions } from "../registrar/optionsStore.js";
 import { delayOf } from "../registrar/delay.js";
 
-const badgeTone = {
-  gold: "bg-accent/15 text-accent",
-  green: "bg-leaf/20 text-fg",
-  neutral: "bg-fg/10 text-fg/70",
-  red: "bg-red-500/15 text-red-500",
-};
+// list badges use the same colors as "What each status means" (guideTone below)
+const guideLabelTone = Object.fromEntries(statuses.map((s) => [s.label, s.tone]));
 
-function Badge({ tone, children }) {
+function Badge({ status, children }) {
+  // Completed and Cancelled are not in the guide, so they get the grey one
+  const colors = guideTone[guideLabelTone[status] || "cancelled"];
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${badgeTone[tone]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${colors}`}>
       {children}
     </span>
   );
@@ -189,7 +187,7 @@ export default function MyRequests() {
                 </span>
                 <span className="text-fg/70">{r.filed}</span>
                 <span>
-                  <Badge tone={r.tone}>{r.status}</Badge>
+                  <Badge status={r.status}>{r.status}</Badge>
                 </span>
                 <span className="flex items-center justify-self-end gap-3">
                   <a
@@ -231,7 +229,7 @@ export default function MyRequests() {
             <li key={r.ref} className="rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <span className="whitespace-nowrap font-semibold tabular-nums">{r.ref}</span>
-                <Badge tone={r.tone}>{r.status}</Badge>
+                <Badge status={r.status}>{r.status}</Badge>
               </div>
               <p className="mt-2 font-medium">{r.doc}</p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-fg/60">

@@ -8,6 +8,7 @@ import { signIn } from "../../data.js";
 import { useSavedState } from "../../lib/useSavedState.js";
 import { supabase, emailForId, getProfile, getRole, setRemember, signInWithId } from "../../lib/supabase.js";
 import { signInSuperadmin } from "../superadmin/session.js";
+import EmailInput from "../EmailInput.jsx";
 
 // fits one screen when it can and scrolls when it can't, sizes scale with window height
 const v = (min, vh, max) => `clamp(${min}rem, ${vh}vh, ${max}rem)`;
@@ -165,7 +166,7 @@ export default function SignIn() {
               <label htmlFor="user-id" className="text-sm font-semibold">
                 Email address
               </label>
-              <input
+              <EmailInput allowId
                 id="user-id"
                 name="user-id"
                 type="text"

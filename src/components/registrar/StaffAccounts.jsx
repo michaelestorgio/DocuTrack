@@ -14,6 +14,7 @@ import { useSelection, RowCheck, SelectBar, deleteSelectedClass } from "../share
 import { formatWhen } from "./recycleStore.js";
 import Select from "../shared/Select.jsx";
 import StaffOnline, { useOnlineStaff } from "./StaffOnline.jsx";
+import EmailInput from "../EmailInput.jsx";
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -138,7 +139,7 @@ function RegisterForm({ onRegistered }) {
             </Select>
           </Field>
           <Field id="acct-email" label="Email address" error={errors.email} hint="Status updates and password notices are sent here.">
-            <input {...props("email")} type="email" autoComplete="off" placeholder="name@example.com" />
+            <EmailInput {...props("email")} type="email" autoComplete="off" placeholder="name@example.com" />
           </Field>
           <Field
             id="acct-password"
@@ -322,7 +323,7 @@ function AccountDetails({ account, onClose, onEmailChanged }) {
                         <label htmlFor="acct-new-email" className="sr-only">
                           New email address
                         </label>
-                        <input
+                        <EmailInput
                           id="acct-new-email"
                           type="email"
                           value={draft}

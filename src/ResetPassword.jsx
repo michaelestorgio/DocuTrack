@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase, passwordProblem } from "./lib/supabase.js";
 import PasswordChecklist from "./components/PasswordChecklist.jsx";
+import EmailInput from "./components/EmailInput.jsx";
 
 // remembers where the code was sent, in case the page reloads while the user checks their email
 const SENT_TO = "docutrack-reset-email";
@@ -96,7 +97,7 @@ export default function ResetPassword() {
             value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="Code" className={`${field} text-center text-2xl tracking-[0.3em]`} />
         </>
       ) : (
-        <input key="email" type="email" required autoComplete="email" aria-label="Your email"
+        <EmailInput key="email" type="email" required autoComplete="email" aria-label="Your email"
           value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className={field} />
       )}
       <button disabled={busy} className="btn-primary justify-center disabled:opacity-60">

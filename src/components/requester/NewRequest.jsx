@@ -12,6 +12,7 @@ import { useRequestOptions, useOptionsState, loadOptions, activeOf } from "../re
 import { addStaffRequest } from "../registrar/staffStore.js";
 import ProfileMenu from "../shared/ProfileMenu.jsx";
 import DocumentSelect from "./DocumentSelect.jsx";
+import EmailInput from "../EmailInput.jsx";
 
 const choice = (on) =>
   `rounded-3xl border-2 p-5 text-left transition ${
@@ -271,7 +272,7 @@ export default function NewRequest() {
               <label htmlFor="notify-email" className="text-sm font-semibold">
                 Your Gmail address
               </label>
-              <input
+              <EmailInput
                 id="notify-email"
                 type="email"
                 required

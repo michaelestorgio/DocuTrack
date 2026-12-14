@@ -5,6 +5,8 @@ import { callSelf } from "../../lib/accountSelf.js";
 import { programs, admissionTypes, suffixes, genders, years, today } from "../../lib/profileOptions.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
 import Select from "./Select.jsx";
+import EmailInput from "../EmailInput.jsx";
+import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -254,6 +256,10 @@ export function EmailTab({ profile, onChanged }) {
       setErrors({ confirmEmail: "The email addresses do not match." });
       return document.getElementById("me-confirmEmail")?.focus();
     }
+    if (step === "ask" && !emailOk(newEmail)) {
+      setErrors({ newEmail: EMAIL_ERROR });
+      return document.getElementById("me-newEmail")?.focus();
+    }
     // ask for password again before a new code
     if (step === "code" && !password) {
       setStep("ask");
@@ -368,7 +374,7 @@ export function EmailTab({ profile, onChanged }) {
       </p>
       <div className="mt-5 grid grid-cols-1 gap-4">
         <Field id="me-newEmail" label="New email address" error={errors.newEmail}>
-          <input
+          <EmailInput
             id="me-newEmail"
             type="email"
             value={newEmail}
@@ -384,7 +390,7 @@ export function EmailTab({ profile, onChanged }) {
           />
         </Field>
         <Field id="me-confirmEmail" label="Confirm new email address" error={errors.confirmEmail}>
-          <input
+          <EmailInput
             id="me-confirmEmail"
             type="email"
             value={confirmEmail}

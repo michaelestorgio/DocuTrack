@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { signIn } from "../../data.js";
 import { supabase, MIN_PASSWORD, PASSWORD_HINT, passwordProblem } from "../../lib/supabase.js";
 import { getWorkspace } from "../superadmin/workspace.js";
+import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
 
 // small in-memory store for accounts the registrar made
 // Accounts page adds to it, recycle bin takes from it
@@ -23,7 +24,6 @@ export function useAccounts() {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export { MIN_PASSWORD, PASSWORD_HINT };
 
 // check the form, returns error messages per field
@@ -32,7 +32,7 @@ export function validateAccount({ role, surname, firstName, email, password }) {
   if (!surname.trim()) errors.surname = "Enter the surname.";
   if (!firstName.trim()) errors.firstName = "Enter the first name.";
   if (!email.trim()) errors.email = "Enter an email address.";
-  else if (!emailOk(email.trim())) errors.email = "Enter a valid email address.";
+  else if (!emailOk(email.trim())) errors.email = EMAIL_ERROR;
   else if (accounts.some((a) => a.email && a.email.toLowerCase() === email.trim().toLowerCase()))
     errors.email = "Another account already uses this email address.";
   if (passwordProblem(password)) errors.password = passwordProblem(password);
@@ -83,7 +83,7 @@ export async function addAccount(form) {
 export async function changeEmail(id, newEmail) {
   const next = newEmail.trim().toLowerCase();
   if (!next) return "Enter an email address.";
-  if (!emailOk(next)) return "Enter a valid email address.";
+  if (!emailOk(next)) return EMAIL_ERROR;
   if (next === String(id).toLowerCase()) return "That is already this account's email address.";
   if (accounts.some((a) => a.email && a.email.toLowerCase() === next)) return "Another account already uses this email address.";
   const res = await call({ action: "change_email", id, newEmail: next });

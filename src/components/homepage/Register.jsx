@@ -8,8 +8,9 @@ import { supabase, MIN_PASSWORD, passwordProblem } from "../../lib/supabase.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
 import { programs, admissionTypes, mobileOk, phoneOk, years, today } from "../../lib/profileOptions.js";
 import Select from "../shared/Select.jsx";
+import EmailInput from "../EmailInput.jsx";
+import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
 
-const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-base text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -93,7 +94,7 @@ export default function Register() {
     const er = {};
     const email = form.email.trim().toLowerCase();
     if (!email) er.email = "Enter your email address.";
-    else if (!emailOk(email)) er.email = "Enter a valid email address.";
+    else if (!emailOk(email)) er.email = EMAIL_ERROR;
     if (form.confirmEmail.trim().toLowerCase() !== email) er.confirmEmail = "The email addresses do not match.";
     if (passwordProblem(form.password)) er.password = passwordProblem(form.password);
     if (form.confirm !== form.password) er.confirm = "The passwords do not match.";
@@ -297,10 +298,10 @@ export default function Register() {
               <form onSubmit={submit} noValidate className="mt-6">
                 <Section title="Account information">
                   <Field id="reg-email" label="Email address" error={errors.email}>
-                    <input {...props("email")} type="email" autoComplete="email" placeholder="you@example.com" />
+                    <EmailInput {...props("email")} type="email" autoComplete="email" placeholder="you@example.com" />
                   </Field>
                   <Field id="reg-confirmEmail" label="Confirm email address" error={errors.confirmEmail}>
-                    <input {...props("confirmEmail")} type="email" autoComplete="off" placeholder="Type it again" />
+                    <EmailInput {...props("confirmEmail")} type="email" autoComplete="off" placeholder="Type it again" />
                   </Field>
                   <Field id="reg-password" label="Password" error={errors.password}>
                     <div className="relative">

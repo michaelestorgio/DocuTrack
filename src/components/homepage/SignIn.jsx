@@ -166,7 +166,7 @@ export default function SignIn() {
               <label htmlFor="user-id" className="text-sm font-semibold">
                 Email address
               </label>
-              <EmailInput allowId
+              <EmailInput
                 id="user-id"
                 name="user-id"
                 type="text"

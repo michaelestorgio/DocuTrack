@@ -12,7 +12,12 @@ const tones = {
 
 // shown after the normal statuses
 const homeStatuses = [
-  ...statuses,
+  // Completed goes right after Ready for pick-up
+  ...statuses.flatMap((s) =>
+    s.label === "Ready for pick-up"
+      ? [s, { label: "Completed", tone: "white", text: "You claimed your document. This request is done." }]
+      : [s]
+  ),
   { label: "Cancelled", tone: "cancelled", text: "You cancelled this request. You can cancel only before the Registrar starts processing it." },
 ];
 

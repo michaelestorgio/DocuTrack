@@ -13,11 +13,9 @@ import ProfileMenu from "../shared/ProfileMenu.jsx";
 import { useRequestOptions } from "../registrar/optionsStore.js";
 import { delayOf } from "../registrar/delay.js";
 
-// list badges use the same colors as "What each status means" (guideTone below)
-const guideLabelTone = Object.fromEntries(statuses.map((s) => [s.label, s.tone]));
-
+// list badges use the same colors as "What each status means" (see statusGuide below)
 function Badge({ status, children }) {
-  // Completed and Cancelled are not in the guide, so they get the grey one
+  // grey if a status is not in the guide
   const colors = guideTone[guideLabelTone[status] || "cancelled"];
   return (
     <span className={`inline-block whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ${colors}`}>
@@ -36,7 +34,11 @@ const copiesLabel = (n) => `${n} ${n === 1 ? "copy" : "copies"}`;
 
 // what each status means
 const statusGuide = [
-  ...statuses,
+  ...statuses.flatMap((s) =>
+    s.label === "Ready for pick-up"
+      ? [s, { label: "Completed", tone: "white", text: "You claimed your document. This request is done." }]
+      : [s]
+  ),
   {
     label: "Delayed",
     tone: "delayed",
@@ -58,6 +60,9 @@ const guideTone = {
   delayed: "bg-red-600 text-white",
   cancelled: "bg-fg/15 text-fg",
 };
+
+// each status label to its guide color, used by the badges in the list
+const guideLabelTone = Object.fromEntries(statusGuide.map((s) => [s.label, s.tone]));
 
 function StatusGuide() {
   // stays open after refresh

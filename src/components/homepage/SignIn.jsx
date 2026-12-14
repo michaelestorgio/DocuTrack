@@ -9,6 +9,7 @@ import { useSavedState } from "../../lib/useSavedState.js";
 import { supabase, emailForId, getProfile, getRole, setRemember, signInWithId } from "../../lib/supabase.js";
 import { signInSuperadmin } from "../superadmin/session.js";
 import EmailInput from "../EmailInput.jsx";
+import { schoolEmailOk, SCHOOL_EMAIL_ERROR, SCHOOL_EMAIL_EXAMPLE } from "../../lib/email.js";
 
 const NO_EMAIL = "Enter your email address.";
 const NO_PASSWORD = "Enter your password.";
@@ -27,6 +28,8 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const current = signIn.roles.find((r) => r.id === role);
+  // errors shown under the email box
+  const emailError = error === NO_EMAIL || error === SCHOOL_EMAIL_ERROR;
 
   // already signed in, go to dashboard
   useEffect(() => {
@@ -55,6 +58,11 @@ export default function SignIn() {
     if (missing) {
       event.currentTarget.elements[missing].focus();
       return setError(missing === "password" ? NO_PASSWORD : NO_EMAIL);
+    }
+    // students and alumni sign in with the school email only. staff can use any email
+    if (role !== "staff" && !schoolEmailOk(String(form.get("user-id")))) {
+      event.currentTarget.elements["user-id"].focus();
+      return setError(SCHOOL_EMAIL_ERROR);
     }
     if (!supabase) return setError("Sign-in is not set up yet. Add the Supabase keys to .env.local.");
     setBusy(true);
@@ -184,13 +192,13 @@ export default function SignIn() {
                 autoComplete="username"
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={role === "staff" ? "you@example.com" : SCHOOL_EMAIL_EXAMPLE}
                 style={{ paddingBlock: v(0.45, 1.6, 0.875) }}
-                aria-invalid={error === NO_EMAIL ? "true" : undefined}
-                aria-describedby={error === NO_EMAIL ? "sign-in-error" : undefined}
-                className={`${field} mt-1.5 ${error === NO_EMAIL ? redField : ""}`}
+                aria-invalid={emailError ? "true" : undefined}
+                aria-describedby={emailError ? "sign-in-error" : undefined}
+                className={`${field} mt-1.5 ${emailError ? redField : ""}`}
               />
-              {error === NO_EMAIL && (
+              {emailError && (
                 <p id="sign-in-error" role="alert" className="mt-2 text-sm font-semibold text-red-500">
                   {error}
                 </p>
@@ -229,7 +237,7 @@ export default function SignIn() {
               </div>
             </div>
 
-            {error && error !== NO_EMAIL && (
+            {error && !emailError && (
               <p id="sign-in-error" role="alert" className="text-sm font-semibold text-red-500">
                 {error}
               </p>

@@ -6,6 +6,7 @@ import { useDraft } from "../../lib/useDraft.js";
 import StaffMessageDialog, { useStaffUnread } from "./StaffMessageDialog.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
 import StatusFilter from "../shared/StatusFilter.jsx";
+import { usePaged, Pager } from "../shared/Pager.jsx";
 
 // choices for the dropdown, only superadmins see it
 const FILTERS = [
@@ -50,6 +51,8 @@ export default function StaffOnline({ rows, error }) {
   const picked = FILTERS.some((f) => f.id === filter) ? filter : "all";
   const shown = rows && isSuper && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
   const countOf = (id) => (rows || []).filter((s) => id === "all" || s.role === id).length;
+  // 4 accounts per page. goes back to page 1 when the dropdown changes
+  const paged = usePaged(shown ?? [], picked, 4, "page-online");
   return (
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -73,8 +76,9 @@ export default function StaffOnline({ rows, error }) {
           {picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
         </p>
       ) : (
+        <>
         <ul className="mt-4">
-          {shown.map((s) => (
+          {paged.rows.map((s) => (
             <li
               key={s.id}
               className={`flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 pt-4 last:border-b-0 ${!s.online && s.last_seen ? "pb-10" : "pb-4"}`}
@@ -117,6 +121,8 @@ export default function StaffOnline({ rows, error }) {
             </li>
           ))}
         </ul>
+        <Pager paged={paged} label="accounts" />
+        </>
       )}
       {chatWith && <StaffMessageDialog person={chatWith} onClose={() => setChatId("")} onRead={reloadUnread} />}
     </section>

@@ -9,7 +9,7 @@ import PasswordChecklist from "../PasswordChecklist.jsx";
 import { programs, admissionTypes, mobileOk, phoneOk, studentNumberOk, STUDENT_NUMBER_ERROR, years, today } from "../../lib/profileOptions.js";
 import Select from "../shared/Select.jsx";
 import EmailInput from "../EmailInput.jsx";
-import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
+import { emailOk, EMAIL_ERROR, schoolEmailOk, SCHOOL_EMAIL_ERROR, SCHOOL_EMAIL_EXAMPLE } from "../../lib/email.js";
 
 
 const field =
@@ -106,6 +106,7 @@ export default function Register() {
     const email = form.email.trim().toLowerCase();
     if (!email) er.email = "Enter your email address.";
     else if (!emailOk(email)) er.email = EMAIL_ERROR;
+    else if (!schoolEmailOk(email)) er.email = SCHOOL_EMAIL_ERROR;
     if (form.confirmEmail.trim().toLowerCase() !== email) er.confirmEmail = "The email addresses do not match.";
     if (passwordProblem(form.password)) er.password = passwordProblem(form.password);
     if (form.confirm !== form.password) er.confirm = "The passwords do not match.";
@@ -311,10 +312,10 @@ export default function Register() {
 
               <form onSubmit={submit} noValidate className="mt-6">
                 <Section title="Account information">
-                  <Field id="reg-email" label="Email address" error={errors.email}>
-                    <EmailInput {...props("email")} type="email" autoComplete="email" placeholder="you@example.com" />
+                  <Field id="reg-email" label="School email address" error={errors.email}>
+                    <EmailInput {...props("email")} type="email" autoComplete="email" placeholder={SCHOOL_EMAIL_EXAMPLE} />
                   </Field>
-                  <Field id="reg-confirmEmail" label="Confirm email address" error={errors.confirmEmail}>
+                  <Field id="reg-confirmEmail" label="Confirm school email address" error={errors.confirmEmail}>
                     <EmailInput {...props("confirmEmail")} type="email" autoComplete="off" placeholder="Type it again" />
                   </Field>
                   <Field id="reg-password" label="Password" error={errors.password}>

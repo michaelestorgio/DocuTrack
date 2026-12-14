@@ -6,7 +6,7 @@ import { programs, admissionTypes, suffixes, genders, years, today, studentNumbe
 import PasswordChecklist from "../PasswordChecklist.jsx";
 import Select from "./Select.jsx";
 import EmailInput from "../EmailInput.jsx";
-import { emailOk, EMAIL_ERROR } from "../../lib/email.js";
+import { emailOk, EMAIL_ERROR, schoolEmailOk, SCHOOL_EMAIL_ERROR, SCHOOL_EMAIL_EXAMPLE } from "../../lib/email.js";
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -132,7 +132,7 @@ export function InfoTab({ profile, onSaved, onCancel }) {
   return (
     <form onSubmit={submit} noValidate>
       <p className="text-sm text-fg/70">
-        {ROLE_LABEL[profile.role]} account. To change your email address or password, use the Email and Password tabs.
+        {ROLE_LABEL[profile.role]} account. {isLearner ? "To change your password, use the Password tab. Your school email cannot be changed." : "To change your email address or password, use the Email and Password tabs."}
       </p>
 
       <h3 className="eyebrow mt-6 !text-[11px]">Personal</h3>
@@ -265,6 +265,11 @@ export function EmailTab({ profile, onChanged }) {
       setErrors({ newEmail: EMAIL_ERROR });
       return document.getElementById("me-newEmail")?.focus();
     }
+    // students and alumni must use the school email
+    if (step === "ask" && profile.role !== "staff" && profile.role !== "superadmin" && !schoolEmailOk(newEmail)) {
+      setErrors({ newEmail: SCHOOL_EMAIL_ERROR });
+      return document.getElementById("me-newEmail")?.focus();
+    }
     // ask for password again before a new code
     if (step === "code" && !password) {
       setStep("ask");
@@ -388,7 +393,7 @@ export function EmailTab({ profile, onChanged }) {
               clear("newEmail");
             }}
             autoComplete="off"
-            placeholder="name@example.com"
+            placeholder={profile.role === "staff" || profile.role === "superadmin" ? "name@example.com" : SCHOOL_EMAIL_EXAMPLE}
             aria-invalid={errors.newEmail ? "true" : undefined}
             aria-describedby={errors.newEmail ? "me-newEmail-error" : undefined}
             className={`${field} ${errors.newEmail ? fieldError : ""}`}

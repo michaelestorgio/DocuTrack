@@ -290,7 +290,7 @@ export default function NewRequest() {
           <Section title="4. Email for updates">
             <div className="max-w-xl">
               <label htmlFor="notify-email" className="text-sm font-semibold">
-                Your Gmail address
+                Email address for updates
               </label>
               <EmailInput
                 id="notify-email"
@@ -302,7 +302,7 @@ export default function NewRequest() {
                   setEmail(e.target.value);
                   clearErr("email");
                 }}
-                placeholder="yourname@gmail.com"
+                placeholder="yourname@example.com"
                 aria-invalid={errs.email ? "true" : undefined}
                 aria-describedby={errs.email ? "notify-email-error" : undefined}
                 className={`mt-1.5 w-full rounded-2xl border bg-fg/[0.04] px-5 py-3.5 text-base text-fg outline-none transition placeholder:text-fg/40 focus:ring-2 ${

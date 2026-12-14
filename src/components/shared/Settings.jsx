@@ -99,6 +99,12 @@ export default function Settings() {
   const [tab, setTab] = useDraft("settings-tab", "info");
   const [editing, setEditing] = useDraft("settings-editing", false);
   const [flash, setFlash] = useState("");
+  // students and alumni keep the school email they registered with
+  const learner = profile?.role === "student" || profile?.role === "alumni";
+  const tabs = learner ? TABS.filter((t) => t.id !== "email") : TABS;
+  useEffect(() => {
+    if (learner && tab === "email") setTab("info");
+  }, [learner, tab]);
 
   useEffect(() => {
     let live = true;
@@ -129,8 +135,8 @@ export default function Settings() {
   const onTabKey = (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
-    const i = TABS.findIndex((t) => t.id === tab);
-    const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    const i = tabs.findIndex((t) => t.id === tab);
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
     setTab(next.id);
     document.getElementById(`set-tab-${next.id}`)?.focus();
   };
@@ -188,7 +194,7 @@ export default function Settings() {
 
       <div className="glass mt-6 rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8">
         <div role="tablist" aria-label="Settings" onKeyDown={onTabKey} className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               id={`set-tab-${t.id}`}
@@ -236,9 +242,11 @@ export default function Settings() {
             />
           )}
         </div>
-        <div role="tabpanel" id="set-panel-email" aria-labelledby="set-tab-email" hidden={tab !== "email"} className="mt-8">
-          <EmailTab profile={profile} onChanged={reloadProfile} />
-        </div>
+        {!learner && (
+          <div role="tabpanel" id="set-panel-email" aria-labelledby="set-tab-email" hidden={tab !== "email"} className="mt-8">
+            <EmailTab profile={profile} onChanged={reloadProfile} />
+          </div>
+        )}
         <div role="tabpanel" id="set-panel-password" aria-labelledby="set-tab-password" hidden={tab !== "password"} className="mt-8">
           <PasswordTab />
         </div>

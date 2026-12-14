@@ -4,6 +4,7 @@ import { callSelf, notifyProfileChanged } from "../../lib/accountSelf.js";
 import { programs, admissionTypes, suffixes, genders, years, today, studentNumberOk, STUDENT_NUMBER_ERROR } from "../../lib/profileOptions.js";
 import { setWorkspaceUser } from "../superadmin/workspace.js";
 import PasswordChecklist from "../PasswordChecklist.jsx";
+import { schoolEmailOk, SCHOOL_EMAIL_ERROR, SCHOOL_EMAIL_EXAMPLE } from "../../lib/email.js";
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -129,7 +130,7 @@ function InfoTab({ profile, onSaved }) {
   return (
     <form onSubmit={submit} noValidate>
       <p className="text-sm text-fg/70">
-        {ROLE_LABEL[profile.role]} account. To change your email address or password, use the other tabs.
+        {ROLE_LABEL[profile.role]} account. {isLearner ? "To change your password, use the Password tab. Your school email cannot be changed." : "To change your email address or password, use the other tabs."}
       </p>
 
       <h3 className="eyebrow mt-6 !text-[11px]">Personal</h3>
@@ -244,6 +245,11 @@ function EmailTab({ profile, onChanged }) {
 
   const ask = async (e) => {
     e?.preventDefault();
+    // students and alumni must use the school email
+    if (step === "ask" && profile.role !== "staff" && profile.role !== "superadmin" && !schoolEmailOk(newEmail)) {
+      setErrors({ newEmail: SCHOOL_EMAIL_ERROR });
+      return document.getElementById("me-newEmail")?.focus();
+    }
     setBusy(true);
     const res = await callSelf({ action: "request_email_change", newEmail, password });
     setBusy(false);
@@ -360,7 +366,7 @@ function EmailTab({ profile, onChanged }) {
               clear("newEmail");
             }}
             autoComplete="off"
-            placeholder="name@example.com"
+            placeholder={profile.role === "staff" || profile.role === "superadmin" ? "name@example.com" : SCHOOL_EMAIL_EXAMPLE}
             aria-invalid={errors.newEmail ? "true" : undefined}
             aria-describedby={errors.newEmail ? "me-newEmail-error" : undefined}
             className={`${field} ${errors.newEmail ? fieldError : ""}`}
@@ -501,9 +507,11 @@ export default function ProfileDialog({ onClose }) {
     refreshEverywhere();
   };
 
+  // students and alumni keep the school email they registered with
+  const learner = profile.role === "student" || profile.role === "alumni";
   const tabs = [
     { id: "info", label: "My information" },
-    { id: "email", label: "Email" },
+    ...(learner ? [] : [{ id: "email", label: "Email" }]),
     { id: "password", label: "Password" },
   ];
   const onTabKey = (e) => {
@@ -571,9 +579,11 @@ export default function ProfileDialog({ onClose }) {
             <div role="tabpanel" id="me-panel-info" aria-labelledby="me-tab-info" hidden={tab !== "info"} className="mt-6">
               <InfoTab profile={profile} onSaved={(p) => { setProfile((old) => ({ ...old, ...p })); refreshEverywhere(); }} />
             </div>
-            <div role="tabpanel" id="me-panel-email" aria-labelledby="me-tab-email" hidden={tab !== "email"} className="mt-6">
-              <EmailTab profile={profile} onChanged={reloadProfile} />
-            </div>
+            {!learner && (
+              <div role="tabpanel" id="me-panel-email" aria-labelledby="me-tab-email" hidden={tab !== "email"} className="mt-6">
+                <EmailTab profile={profile} onChanged={reloadProfile} />
+              </div>
+            )}
             <div role="tabpanel" id="me-panel-password" aria-labelledby="me-tab-password" hidden={tab !== "password"} className="mt-6">
               <PasswordTab />
             </div>

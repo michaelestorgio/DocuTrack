@@ -5,12 +5,12 @@ import { useSavedState } from "../../lib/useSavedState.js";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeader, UndoNotice } from "./StaffParts.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
-import { trashOption, trashOptions, trashAllOptions } from "./recycleStore.js";
+import { trashOption, trashOptions, trashAllOptions, trashHelpItems } from "./recycleStore.js";
 import { useSelection, RowCheck, SelectBar, deleteSelectedClass } from "../shared/Selection.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
 import { useStaffRequests, payKey } from "./staffStore.js";
 import { useRequestOptions, useOptionsState, loadOptions, activeOf, setOptionEnabled, addOption, editOption } from "./optionsStore.js";
-import { useHelp, loadHelp, addHelpItem, editHelpItem, deleteHelpItem, setHelpEnabled } from "./helpStore.js";
+import { useHelp, loadHelp, addHelpItem, editHelpItem, setHelpEnabled } from "./helpStore.js";
 
 const field =
   "w-full rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3 text-sm text-fg placeholder:text-fg/40 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -374,8 +374,8 @@ function Group({ kind, title, hint, noun, withText, items, usage, onDelete, onDe
 }
 
 // add, edit and delete the questions on the Help page
-// deleting is permanent, so ask first
-function HelpGroup({ query = "" }) {
+// deleted questions go to the recycle bin
+function HelpGroup({ query = "", setNotice }) {
   const { items, loading, error: loadError } = useHelp();
   const [editing, setEditing] = useDraft("editing-help", null);
   const rows = query.trim() ? items.filter((h) => matches(query, h.question, h.answer)) : items;
@@ -384,7 +384,6 @@ function HelpGroup({ query = "" }) {
   const [deletingPicked, setDeletingPicked] = useState(false);
   const [message, setMessage] = useState("");
   const [toDelete, setToDelete] = useState(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     loadHelp();
@@ -396,30 +395,23 @@ function HelpGroup({ query = "" }) {
     if (!res.ok) setMessage(res.error);
   };
 
-  const remove = async () => {
-    setBusy(true);
-    const res = await deleteHelpItem(toDelete.id);
-    setBusy(false);
-    setMessage(res.ok ? "The question was deleted." : res.error);
+  // move a question to the recycle bin. the notice at the top has an Undo
+  const remove = () => {
+    const entries = trashHelpItems([toDelete.id]);
+    setMessage(entries.length ? "" : "That question no longer exists.");
+    setNotice(entries.length ? { text: "The question was moved to the recycle bin.", ids: entries.map((e) => e.id) } : null);
     setToDelete(null);
   };
 
-  // delete the ticked questions one by one. stop at the first error
-  const removePicked = async () => {
-    setBusy(true);
-    const list = sel.rows;
-    let done = 0;
-    let error = "";
-    for (const h of list) {
-      const res = await deleteHelpItem(h.id);
-      if (!res.ok) {
-        error = res.error;
-        break;
-      }
-      done += 1;
-    }
-    setBusy(false);
-    setMessage(error ? `${done} of ${list.length} questions were deleted. ${error}` : `${done} ${done === 1 ? "question was" : "questions were"} deleted.`);
+  // move the ticked questions to the recycle bin
+  const removePicked = () => {
+    const entries = trashHelpItems(sel.rows.map((h) => h.id));
+    setMessage("");
+    setNotice(
+      entries.length
+        ? { text: `${entries.length} ${entries.length === 1 ? "question was" : "questions were"} moved to the recycle bin.`, ids: entries.map((e) => e.id) }
+        : null,
+    );
     sel.clear();
     setDeletingPicked(false);
   };
@@ -529,7 +521,6 @@ function HelpGroup({ query = "" }) {
         <ConfirmDialog
           title={`Delete ${sel.count} selected ${sel.count === 1 ? "question" : "questions"}?`}
           confirmLabel="Delete selected"
-          confirmDisabled={busy}
           onConfirm={removePicked}
           onClose={() => setDeletingPicked(false)}
         >
@@ -541,16 +532,16 @@ function HelpGroup({ query = "" }) {
             ))}
           </ul>
           <p>They will no longer appear on the Help page. The other questions stay.</p>
-          <p>This cannot be undone. They do not go to the recycle bin.</p>
+          <p>They will be moved to the recycle bin, where you can restore them.</p>
         </ConfirmDialog>
       )}
 
       {toDelete && (
-        <ConfirmDialog title="Delete this question?" confirmLabel="Delete question" confirmDisabled={busy} onConfirm={remove} onClose={() => setToDelete(null)}>
+        <ConfirmDialog title="Delete this question?" confirmLabel="Delete question" onConfirm={remove} onClose={() => setToDelete(null)}>
           <p>
             <strong className="text-fg">{toDelete.question}</strong> will no longer appear on the Help page.
           </p>
-          <p>This cannot be undone. It does not go to the recycle bin.</p>
+          <p>It will be moved to the recycle bin, where you can restore it.</p>
         </ConfirmDialog>
       )}
     </section>
@@ -842,7 +833,7 @@ export default function StaffManage() {
             usage={(o) => count((r) => payKey(r.payment) === payKey(o.title))}
           />
         )}
-        {tab === "help" && <HelpGroup query={query} />}
+        {tab === "help" && <HelpGroup query={query} setNotice={setNotice} />}
       </div>
       {toDelete && (
         <ConfirmDialog

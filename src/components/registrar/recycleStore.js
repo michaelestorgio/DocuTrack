@@ -3,6 +3,7 @@ import { getWorkspace } from "../superadmin/workspace.js";
 import { removeRequest, insertRequest, retagRequests, loadRequests } from "./staffStore.js";
 import { fetchRegistrarBin, fetchSuperBin, fetchOwnBin, fromRow, binInfo, callRpc } from "./requestsApi.js";
 import { removeOption, insertOption, removeAllOptions, loadOptions, fetchDeletedOptions, OPTION_KINDS } from "./optionsStore.js";
+import { removeHelpItem, insertHelpItem, loadHelp, fetchDeletedHelp } from "./helpStore.js";
 import { loadOverview } from "./overviewStore.js";
 import { supabase } from "../../lib/supabase.js";
 import { removeAccount, insertAccount, fetchDeletedAccounts, eraseAccounts, purgeAccounts, unpurgeAccounts } from "./accountStore.js";
@@ -58,6 +59,7 @@ export const kindLabel = {
   documents: "Document option",
   purposes: "Purpose option",
   payments: "Payment method option",
+  help: "Help question",
   feedback: "User feedback",
 };
 
@@ -309,6 +311,17 @@ const optionEntry = (kind, item, info = {}) => ({
   detail: item.text || "",
 });
 
+// help questions use the same server functions as options (the ids are uuids)
+const isBinOption = (kind) => OPTION_KINDS.includes(kind) || kind === "help";
+
+// deleted help question from server to a bin entry
+const helpEntry = (item, info = {}) => ({
+  ...info, kind: "help", item, index: info.index ?? 0,
+  id: `help:${item.id}`,
+  title: item.question,
+  detail: item.answer.length > 120 ? `${item.answer.slice(0, 120)}…` : item.answer,
+});
+
 // save an option change then reload
 async function saveOptions(fn, ids) {
   if (!ids.length) return;
@@ -316,26 +329,30 @@ async function saveOptions(fn, ids) {
   if (error || data < ids.length) {
     window.alert(error || "Someone else already changed some of these options. The lists were refreshed.");
   }
-  await Promise.all([loadOptions(), loadOptionBins()]);
+  await Promise.all([loadOptions(), loadHelp(), loadOptionBins()]);
 }
 
-// reload deleted options so they stay after refresh
+// reload deleted options and help questions so they stay after refresh
 // superadmin bins are only read on superadmin pages
 async function loadOptionBins() {
   const isSuper = getWorkspace().isSuper;
-  const [reg, own, sup] = await Promise.all([
+  const none = { rows: [] };
+  const [reg, own, sup, helpReg, helpOwn, helpSup] = await Promise.all([
     fetchDeletedOptions("registrar"),
-    isSuper ? fetchDeletedOptions("own") : { rows: [] },
-    isSuper ? fetchDeletedOptions("super") : { rows: [] },
+    isSuper ? fetchDeletedOptions("own") : none,
+    isSuper ? fetchDeletedOptions("super") : none,
+    fetchDeletedHelp("registrar"),
+    isSuper ? fetchDeletedHelp("own") : none,
+    isSuper ? fetchDeletedHelp("super") : none,
   ]);
-  const isOption = (e) => OPTION_KINDS.includes(e.kind);
+  const toEntry = ({ kind, item, ...info }) => (kind === "help" ? helpEntry(item, info) : optionEntry(kind, item, info));
   const merge = (list, found, key) =>
-    [...found.map(({ kind, item, ...info }) => optionEntry(kind, item, info)), ...list.filter((e) => !isOption(e))]
+    [...found.map(toEntry), ...list.filter((e) => !isBinOption(e.kind))]
       .sort((a, b) => new Date(b[key]) - new Date(a[key]));
-  if (!reg.error) emit(merge(entries, reg.rows, "deletedAt"));
-  if (!own.error) emitOwn(merge(ownEntries, own.rows, "deletedAt"));
-  if (!sup.error) emitSuper(merge(superEntries, sup.rows, "purgedAt"));
-  return reg.error || own.error || sup.error || "";
+  if (!reg.error && !helpReg.error) emit(merge(entries, [...reg.rows, ...helpReg.rows], "deletedAt"));
+  if (!own.error && !helpOwn.error) emitOwn(merge(ownEntries, [...own.rows, ...helpOwn.rows], "deletedAt"));
+  if (!sup.error && !helpSup.error) emitSuper(merge(superEntries, [...sup.rows, ...helpSup.rows], "purgedAt"));
+  return reg.error || own.error || sup.error || helpReg.error || helpOwn.error || helpSup.error || "";
 }
 
 export function trashOption(kind, id) {
@@ -368,6 +385,18 @@ export function trashAllOptions(kind) {
   return made;
 }
 
+// move help questions to the bin
+export function trashHelpItems(ids) {
+  const made = ids
+    .map((id) => removeHelpItem(id))
+    .filter(Boolean)
+    .map(({ item, index }) => helpEntry(item, { ...stamp(), index }));
+  if (!made.length) return made;
+  putInBin(made);
+  saveOptions("trash_options", made.map((e) => e.item.id));
+  return made;
+}
+
 // put the item back where it was
 // returns ok or the reason it failed
 export function restoreEntry(id, { defer = false } = {}) {
@@ -384,6 +413,7 @@ export function restoreEntry(id, { defer = false } = {}) {
     : e.kind === "request" ? insertRequest(e.item)
     : e.kind === "account" ? insertAccount(e.item, e.index)
     : e.kind === "schoolYear" ? insertYear(e.item)
+    : e.kind === "help" ? insertHelpItem(e.item)
     : insertOption(e.kind, e.item, e.index);
   if (!ok) {
     return {
@@ -397,6 +427,8 @@ export function restoreEntry(id, { defer = false } = {}) {
           ? e.openYear
             ? `School year ${e.item.year} cannot be reopened now because ${e.openYear.reopened} is no longer the open school year.`
             : `School year ${e.item.year} was started again, so this one could not be restored.`
+          : e.kind === "help"
+          ? `A help question “${e.item.question}” was added again, so this one could not be restored. Change or remove the new one first.`
           : `A ${kindLabel[e.kind].toLowerCase().replace(" option", "")} named “${e.item.title}” was added again, so this one could not be restored. Rename or remove the new one first.`,
     };
   }
@@ -405,7 +437,7 @@ export function restoreEntry(id, { defer = false } = {}) {
   if (defer) return { ok: true, entry: e }; // restoreMany saves everything in one go
   if (e.kind === "schoolYear") saveYear(e.openYear ? "restore_open_school_year" : "restore_school_year", e.item.year);
   if (e.kind === "request") saveRequests(own ? "superadmin_restore_own_requests" : "staff_restore_requests", [e.item.ref]);
-  if (OPTION_KINDS.includes(e.kind)) saveOptions("restore_options", [e.item.id]);
+  if (isBinOption(e.kind)) saveOptions("restore_options", [e.item.id]);
   saveFeedback("restore", [e]);
   return { ok: true, entry: e };
 }
@@ -429,7 +461,7 @@ export function restoreMany(ids) {
     const refs = pick("request", own).map((e) => e.item.ref);
     saveRequests(own ? "superadmin_restore_own_requests" : "staff_restore_requests", refs);
   }
-  saveOptions("restore_options", restored.filter((r) => OPTION_KINDS.includes(r.entry.kind)).map((r) => r.entry.item.id));
+  saveOptions("restore_options", restored.filter((r) => isBinOption(r.entry.kind)).map((r) => r.entry.item.id));
   saveFeedback("restore", restored.map((r) => r.entry));
   (async () => {
     // school years are restored one by one
@@ -448,7 +480,7 @@ export function sendBackManyToRegistrar(ids) {
   emit([...list.map(({ purgedBy, purgedAt, ...entry }) => entry), ...entries]); // eslint-disable-line no-unused-vars
   emitSuper(superEntries.filter((x) => !gone.has(x.id)));
   saveRequests("superadmin_restore_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
-  saveOptions("send_back_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
+  saveOptions("send_back_options", list.filter((e) => isBinOption(e.kind)).map((e) => e.item.id));
   sendBackOthers(list);
   saveFeedback("send_back", list);
   return { restored: list, failed: [] };
@@ -492,7 +524,7 @@ export function purgeMany(ids) {
   forwardToSuperadmin(list);
   emit(entries.filter((x) => !gone.has(x.id)));
   saveRequests("staff_purge_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
-  saveOptions("purge_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
+  saveOptions("purge_options", list.filter((e) => isBinOption(e.kind)).map((e) => e.item.id));
   purgeOthers(list);
   saveFeedback("purge", list);
 }
@@ -505,7 +537,7 @@ export function sendBackToRegistrar(id) {
   emit([entry, ...entries]);
   emitSuper(superEntries.filter((x) => x.id !== id));
   if (e.kind === "request") saveRequests("superadmin_restore_requests", [e.item.ref]);
-  if (OPTION_KINDS.includes(e.kind)) saveOptions("send_back_options", [e.item.id]);
+  if (isBinOption(e.kind)) saveOptions("send_back_options", [e.item.id]);
   sendBackOthers([e]);
   saveFeedback("send_back", [e]);
   return { ok: true, entry: e };
@@ -543,7 +575,7 @@ export function purgeManyFromSuper(ids) {
   const list = superEntries.filter((x) => gone.has(x.id));
   emitSuper(superEntries.filter((x) => !gone.has(x.id)));
   saveRequests("superadmin_delete_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
-  saveOptions("erase_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
+  saveOptions("erase_options", list.filter((e) => isBinOption(e.kind)).map((e) => e.item.id));
   eraseOthers(list);
   saveFeedback("erase", list);
 }
@@ -557,7 +589,7 @@ export function purgeManyOwn(ids) {
   const list = ownEntries.filter((x) => gone.has(x.id));
   emitOwn(ownEntries.filter((x) => !gone.has(x.id)));
   saveRequests("superadmin_delete_own_requests", list.filter((e) => e.kind === "request").map((e) => e.item.ref));
-  saveOptions("erase_options", list.filter((e) => OPTION_KINDS.includes(e.kind)).map((e) => e.item.id));
+  saveOptions("erase_options", list.filter((e) => isBinOption(e.kind)).map((e) => e.item.id));
   eraseOthers(list);
   saveFeedback("erase", list);
 }

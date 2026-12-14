@@ -439,7 +439,7 @@ export default function StaffAccounts() {
       (!q || [a.name, a.id, a.email, roleLabel[a.role]].some((v) => (v || "").toLowerCase().includes(q))),
   );
   const count = (id) => accounts.filter((a) => a.role === id).length;
-  const paged = usePaged(rows, `${filter}|${query}`, 6);
+  const paged = usePaged(rows, `${filter}|${query}`, 4);
   // only deletable accounts can be ticked (registrar staff are protected unless superadmin)
   const sel = useSelection(rows.filter(canDelete), paged.rows.filter(canDelete), (a) => a.id, accounts.filter(canDelete));
 

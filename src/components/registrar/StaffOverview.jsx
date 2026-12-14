@@ -3,6 +3,7 @@ import { Icon } from "../shared/Icons.jsx";
 import { DashboardShell } from "../shared/DashboardShell.jsx";
 import { StaffHeaderRight } from "./StaffParts.jsx";
 import StaffInsights from "./StaffInsights.jsx";
+import StaffCancelled from "./StaffCancelled.jsx";
 import StaffTrends from "./StaffTrends.jsx";
 import StaffFeedback from "./StaffFeedback.jsx";
 import { getWorkspace } from "../superadmin/workspace.js";
@@ -34,7 +35,8 @@ export default function StaffOverview() {
   }, []);
 
   const n = (name) => data?.counts[name] ?? 0;
-  const cancelledCount = requests.filter((r) => r.status === "Cancelled").length;
+  const cancelled = requests.filter((r) => r.status === "Cancelled");
+  const cancelledCount = cancelled.length;
 
   const tiles = [
     { label: "Total requests", tab: "all", value: (data?.total_requests ?? 0) + cancelledCount, icon: "file", tone: "green" },
@@ -94,6 +96,7 @@ export default function StaffOverview() {
       </section>
 
       <StaffInsights overview={data} />
+      <StaffCancelled cancelled={cancelled} />
       <StaffTrends />
       <StaffFeedback />
       </>

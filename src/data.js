@@ -193,7 +193,7 @@ export const newRequest = {
     { title: "Honorable Dismissal", text: "Clearance papers for transferring students.", fee: 100, days: 5 },
     { title: "Diploma and Graduation Certification", text: "Certified copies for graduates and alumni.", fee: 200, days: 10 },
   ],
-  attachmentHint: "Required: upload a scanned valid ID or clearance form. PDF, JPG or PNG, up to 5 MB.",
+  attachmentHint: "Required: upload a scanned school ID or valid ID. PDF, JPG or PNG, up to 5 MB.",
   payments: [
     { id: "office", title: "Pay the document fee at the registrar's office", text: "Pay the document fee when you claim it.", short: "Registrar\u2019s Office" },
   ],

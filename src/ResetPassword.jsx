@@ -2,39 +2,101 @@ import React, { useEffect, useState } from "react";
 import { supabase, passwordProblem } from "./lib/supabase.js";
 import PasswordChecklist from "./components/PasswordChecklist.jsx";
 
+// remembers where the code was sent, in case the page reloads while the user checks their email
+const SENT_TO = "docutrack-reset-email";
+
 export default function ResetPassword() {
   const [session, setSession] = useState(null);
-  const [value, setValue] = useState("");
+  const [email, setEmail] = useState(() => sessionStorage.getItem(SENT_TO) || "");
+  const [sent, setSent] = useState(() => !!sessionStorage.getItem(SENT_TO));
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
   }, []);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (session && passwordProblem(value)) return setMessage(passwordProblem(value));
-    const { error } = session
-      ? await supabase.auth.updateUser({ password: value })
-      : await supabase.auth.resetPasswordForEmail(value, { redirectTo: `${location.origin}/?reset=1` });
-    // sign out so they use the new password to sign in
-    if (session && !error) await supabase.auth.signOut({ scope: "local" });
-    setMessage(error ? error.message : session ? "Password changed. You can sign in now." : "Check your email for the reset link.");
+  const sendCode = async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/?reset=1` });
+    if (error) return setMessage(error.message);
+    sessionStorage.setItem(SENT_TO, email.trim());
+    setSent(true);
+    setCode("");
+    setMessage("If that email has an account, we sent a code to it. Check your inbox and spam folder.");
   };
 
+  // a correct code signs the user in, so they can set a new password
+  const checkCode = async () => {
+    const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "recovery" });
+    if (error) return setMessage("That code is wrong or has expired. Check the latest email or send a new code.");
+    sessionStorage.removeItem(SENT_TO);
+    setSession(data.session);
+    setMessage("");
+  };
+
+  const savePassword = async () => {
+    if (passwordProblem(password)) return setMessage(passwordProblem(password));
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return setMessage(error.message);
+    // sign out so they use the new password to sign in
+    await supabase.auth.signOut({ scope: "local" });
+    setMessage("Password changed. You can sign in now.");
+  };
+
+  const run = async (action) => {
+    setBusy(true);
+    setMessage("");
+    await action();
+    setBusy(false);
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    run(session ? savePassword : sent ? checkCode : sendCode);
+  };
+  const changeEmail = () => {
+    sessionStorage.removeItem(SENT_TO);
+    setSent(false);
+    setCode("");
+    setMessage("");
+  };
+
+  const field = "rounded-2xl border border-fg/20 bg-fg/5 px-5 py-3";
   return (
     <form onSubmit={submit} className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6 text-fg">
-      <h1 className="font-display text-3xl font-semibold">{session ? "Set a new password" : "Reset password"}</h1>
-      <input key={session ? "new" : "email"} type={session ? "password" : "email"} required
-        value={value} onChange={(e) => setValue(e.target.value)} placeholder={session ? "New password" : "Your email"}
-        className="rounded-2xl border border-fg/20 bg-fg/5 px-5 py-3" />
-      {session && <PasswordChecklist value={value} className="!mt-0 text-sm" />}
-      <button className="btn-primary justify-center">{session ? "Save password" : "Send reset link"}</button>
+      <h1 className="font-display text-3xl font-semibold">{session ? "Set a new password" : sent ? "Enter your code" : "Reset password"}</h1>
+      {session ? (
+        <>
+          <input key="new" type="password" required autoComplete="new-password" aria-label="New password"
+            value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password" className={field} />
+          <PasswordChecklist value={password} className="!mt-0 text-sm" />
+        </>
+      ) : sent ? (
+        <>
+          <p className="break-words text-sm text-fg/70">Type the code from the email sent to {email.trim()}.</p>
+          <input key="code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code from the email"
+            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="Code" className={`${field} text-center text-2xl tracking-[0.3em]`} />
+        </>
+      ) : (
+        <input key="email" type="email" required autoComplete="email" aria-label="Your email"
+          value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className={field} />
+      )}
+      <button disabled={busy} className="btn-primary justify-center disabled:opacity-60">
+        {session ? "Save password" : sent ? "Verify code" : "Send code"}
+      </button>
+      {!session && sent && (
+        <div className="flex flex-wrap justify-between gap-3 text-sm">
+          <button type="button" disabled={busy} onClick={() => run(sendCode)} className="underline">Send a new code</button>
+          <button type="button" onClick={changeEmail} className="underline">Use a different email</button>
+        </div>
+      )}
       <p role="status">{message}</p>
       <a
         href="/#sign-in"
         className="underline"
         onClick={async (e) => {
           e.preventDefault();
+          sessionStorage.removeItem(SENT_TO);
           if (session) await supabase.auth.signOut({ scope: "local" });
           location.assign("/#sign-in");
         }}

@@ -51,7 +51,10 @@ export default function StaffOnline({ rows, error }) {
       ) : (
         <ul className="mt-4">
           {rows.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 py-4 last:border-b-0">
+            <li
+              key={s.id}
+              className={`flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 pt-4 last:border-b-0 ${!s.online && s.last_seen ? "pb-10" : "pb-4"}`}
+            >
               <div className="min-w-0">
                 <p className="font-semibold">
                   {s.name}
@@ -75,13 +78,16 @@ export default function StaffOnline({ rows, error }) {
                   <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold tabular-nums text-onbrand">{unread.get(s.id)}</span>
                 )}
               </button>
-              {/* fixed width on wider screens so every Message button lines up, with or without "Last seen" */}
-              <div className="flex flex-col items-end gap-1 sm:w-60">
-                <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${s.online ? "bg-leaf/20 text-fg" : "bg-fg/10 text-fg/60"}`}>
+              {/* the pill is a fixed width so every Message button lines up beside it.
+                  "Last seen" hangs below the pill without changing the row's width (the row has extra bottom padding for it) */}
+              <div className="relative">
+                <span className={`inline-flex min-w-[7.5rem] items-center justify-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${s.online ? "bg-leaf/20 text-fg" : "bg-fg/10 text-fg/60"}`}>
                   <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${s.online ? "bg-green-400" : "bg-fg/35"}`} />
                   {s.online ? "Online" : "Offline"}
                 </span>
-                {!s.online && s.last_seen && <span className="text-xs text-fg/55">Last seen {formatWhen(s.last_seen)}</span>}
+                {!s.online && s.last_seen && (
+                  <span className="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-fg/55">Last seen {formatWhen(s.last_seen)}</span>
+                )}
               </div>
               </div>
             </li>

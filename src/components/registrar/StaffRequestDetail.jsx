@@ -208,6 +208,7 @@ export default function StaffRequestDetail({ reference }) {
         {fileError && <span className="text-xs text-red-400" role="alert">{fileError}</span>}
       </span>
     ) : r.file],
+    ...(r.note ? [["Note from requester", <span className="whitespace-pre-wrap">{r.note}</span>]] : []),
     ["Filed", r.filed],
   ];
 

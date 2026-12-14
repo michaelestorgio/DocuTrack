@@ -261,6 +261,12 @@ export default function RequestStatus({ reference, from }) {
                       <strong className="font-semibold tabular-nums">{totalLabel(item.total)}</strong>
                     </p>
                   )}
+                  {item.note && (
+                    <p className="mt-2 text-sm">
+                      <span className="text-fg/65">Your note: </span>
+                      <span className="whitespace-pre-wrap break-words">{item.note}</span>
+                    </p>
+                  )}
                 </div>
                 <span className={`rounded-full px-5 py-2 text-sm font-semibold ${statusTone[item.tone]}`}>
                   {item.status}

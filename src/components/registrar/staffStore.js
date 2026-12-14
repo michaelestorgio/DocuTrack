@@ -123,6 +123,8 @@ export async function addStaffRequest(req) {
     p_purpose: req.purpose,
     p_payment: req.payment,
     p_file: up.path,
+    // only sent when there is a note
+    ...(req.note?.trim() ? { p_note: req.note.trim() } : {}),
   });
   if (error) {
     await removeAttachment(up.path);

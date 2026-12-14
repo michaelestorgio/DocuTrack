@@ -72,6 +72,7 @@ export default function NewRequest() {
   const [file, setFile, resetFile] = useDraftFile("attachment");
   const [payment, setPayment, resetPayment] = useDraft("payment", "");
   const [email, setEmail, resetEmail] = useDraft("email", "");
+  const [note, setNote, resetNote] = useDraft("note", ""); // optional note for the registrar
   const [ref, setRef] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [agreed, setAgreed, resetAgreed] = useDraft("agreed", false);
@@ -118,7 +119,7 @@ export default function NewRequest() {
     setSending(true);
     setError("");
     const res = await addStaffRequest({
-      email: email.trim(), doc, copies, purpose: "", payment: pay.title, file,
+      email: email.trim(), doc, copies, purpose: "", payment: pay.title, file, note,
     });
     setSending(false);
     if (res.error) return setError(res.error);
@@ -130,6 +131,7 @@ export default function NewRequest() {
     resetPayment(payment);
     resetEmail(email);
     resetFile();
+    resetNote();
     setSubmitted(true);
   };
 
@@ -360,7 +362,28 @@ export default function NewRequest() {
             </div>
           </Section>
 
-          <Section title="7. Terms of Use and Privacy Statement">
+          <Section title="7. Add a note (optional)">
+            <div className="max-w-3xl">
+              <label htmlFor="request-note" className="text-sm font-semibold">
+                Note for the Registrar&rsquo;s Office
+              </label>
+              <textarea
+                id="request-note"
+                rows={4}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Is there anything the registrar should know about this request?"
+                className="mt-1.5 w-full resize-y rounded-2xl border border-fg/20 bg-fg/[0.04] px-5 py-3.5 text-base text-fg outline-none transition placeholder:text-fg/40 focus:border-accent focus:ring-2 focus:ring-accent/30"
+              />
+              <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm text-fg/65">
+                <span>Optional. Staff will see this note with your request.</span>
+                <span className="tabular-nums">{note.length}/500</span>
+              </p>
+            </div>
+          </Section>
+
+          <Section title="8. Terms of Use and Privacy Statement">
             <label className={`flex cursor-pointer items-start gap-3 rounded-3xl border p-5 text-sm leading-relaxed text-fg/80 ${errs.agreed ? "border-red-500 bg-red-500/5" : "border-fg/15 bg-fg/[0.03]"}`}>
               <input
                 id="agree"

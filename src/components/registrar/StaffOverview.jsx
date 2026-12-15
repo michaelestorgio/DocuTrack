@@ -36,7 +36,9 @@ export default function StaffOverview() {
 
   const n = (name) => data?.counts[name] ?? 0;
   const cancelled = requests.filter((r) => r.status === "Cancelled");
-  const cancelledCount = cancelled.length;
+  // counts the cancelled requests in the recycle bins too, so it only goes down when a superadmin erases one
+  // falls back to the list if the database does not give the number yet
+  const cancelledCount = data?.cancelled_total ?? cancelled.length;
 
   const tiles = [
     { label: "Total requests", tab: "all", value: (data?.total_requests ?? 0) + cancelledCount, icon: "file", tone: "green" },

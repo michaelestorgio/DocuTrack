@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { supabase, passwordProblem } from "./lib/supabase.js";
 import PasswordChecklist from "./components/PasswordChecklist.jsx";
 import EmailInput from "./components/EmailInput.jsx";
+import { useCodeTimer, CODE_MINUTES } from "./lib/useCodeTimer.js";
 
 // remembers where the code was sent, in case the page reloads while the user checks their email
 const SENT_TO = "docutrack-reset-email";
@@ -16,6 +17,7 @@ export default function ResetPassword() {
   const [show, setShow] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const timer = useCodeTimer("docutrack-reset-code-sent");
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
   }, []);
@@ -28,6 +30,7 @@ export default function ResetPassword() {
     if (error) return setMessage(error.message);
     sessionStorage.setItem(SENT_TO, email.trim());
     setSent(true);
+    timer.start();
     setCode("");
     setMessage("We sent a code to your email. Check your inbox and spam folder.");
   };
@@ -37,6 +40,7 @@ export default function ResetPassword() {
     const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "recovery" });
     if (error) return setMessage("That code is wrong or has expired. Check the latest email or send a new code.");
     sessionStorage.removeItem(SENT_TO);
+    timer.clear();
     setSession(data.session);
     setMessage("");
   };
@@ -63,6 +67,7 @@ export default function ResetPassword() {
   };
   const changeEmail = () => {
     sessionStorage.removeItem(SENT_TO);
+    timer.clear();
     setSent(false);
     setCode("");
     setMessage("");
@@ -102,7 +107,8 @@ export default function ResetPassword() {
         </>
       ) : sent ? (
         <>
-          <p className="break-words text-sm text-fg/70">Type the code from the email sent to {email.trim()}.</p>
+          <p className="break-words text-sm text-fg/70">Type the code from the email sent to {email.trim()}. The code works for {CODE_MINUTES} minutes.</p>
+          {timer.expired && <p role="alert" className="text-sm font-semibold text-red-500">This code has expired. Send a new code.</p>}
           <input key="code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} aria-label="Code from the email"
             aria-invalid={isError ? "true" : undefined}
             value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setMessage(""); }} placeholder="Code"
@@ -113,12 +119,12 @@ export default function ResetPassword() {
           aria-invalid={isError ? "true" : undefined}
           value={email} onChange={(e) => { setEmail(e.target.value); setMessage(""); }} placeholder="Your email" className={redIf(isError)} />
       )}
-      <button disabled={busy} className="btn-primary justify-center disabled:opacity-60">
+      <button disabled={busy || (!session && sent && timer.expired)} className="btn-primary justify-center disabled:opacity-60">
         {session ? "Save password" : sent ? "Verify code" : "Send code"}
       </button>
       {!session && sent && (
         <div className="flex flex-wrap justify-between gap-3 text-sm">
-          <button type="button" disabled={busy} onClick={() => run(sendCode)} className="underline">Send a new code</button>
+          <button type="button" disabled={busy || timer.wait > 0} onClick={() => run(sendCode)} className="underline disabled:opacity-60 disabled:no-underline">{timer.wait > 0 ? `Send a new code (${timer.wait}s)` : "Send a new code"}</button>
           <button type="button" onClick={changeEmail} className="underline">Use a different email</button>
         </div>
       )}

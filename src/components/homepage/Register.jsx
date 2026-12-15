@@ -1,4 +1,5 @@
 import { useDraft, hasDraft } from "../../lib/useDraft.js";
+import { useCodeTimer, CODE_MINUTES } from "../../lib/useCodeTimer.js";
 import React, { useEffect, useState } from "react";
 import { Icon, Logo } from "../shared/Icons.jsx";
 import ThemeToggle from "../shared/ThemeToggle.jsx";
@@ -80,6 +81,7 @@ export default function Register() {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [codeNote, setCodeNote] = useState("");
+  const timer = useCodeTimer("docutrack-register-code-sent");
 
   // start on the tab from sign-in page
   useEffect(() => {
@@ -204,12 +206,14 @@ export default function Register() {
     setCode("");
     setCodeError("");
     setCodeNote("");
+    timer.start();
     setPending(email);
   };
 
   const verifyCode = async (e) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(code)) return setCodeError("Enter the 6-digit code from your email.");
+    if (timer.expired) return setCodeError("This code has expired. Send a new code.");
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: pending, token: code, type: "signup" });
     setBusy(false);
@@ -217,6 +221,7 @@ export default function Register() {
     await supabase.auth.signOut({ scope: "local" }); // they sign in normally
     resetForm(form);
     resetPending(null);
+    timer.clear();
     setDone({ email: pending });
   };
 
@@ -226,6 +231,7 @@ export default function Register() {
     const { error } = await supabase.auth.resend({ type: "signup", email: pending });
     if (error) return setCodeError("Could not send a new code yet. Wait a minute and try again.");
     setCode("");
+    timer.start();
     setCodeNote("A new code was sent.");
   };
 
@@ -258,7 +264,7 @@ export default function Register() {
                 Enter your code
               </h1>
               <p className="mt-3 text-fg/75">
-                We sent a 6-digit code to <strong>{pending}</strong>. Type it below to finish creating your account.
+                We sent a 6-digit code to <strong>{pending}</strong>. Type it below to finish creating your account. The code works for {CODE_MINUTES} minutes.
               </p>
               <form onSubmit={verifyCode} noValidate className="mt-6">
                 <Field id="reg-code" label="6-digit code" error={codeError}>
@@ -286,16 +292,16 @@ export default function Register() {
                     {codeNote}
                   </p>
                 )}
-                <button type="submit" disabled={busy || code.length !== 6} className="btn-primary mt-6 w-full justify-center text-base disabled:opacity-60">
+                <button type="submit" disabled={busy || code.length !== 6 || timer.expired} className="btn-primary mt-6 w-full justify-center text-base disabled:opacity-60">
                   {busy ? "Verifying..." : "Verify and finish"}
                   <Icon name="arrow" className="h-4 w-4" />
                 </button>
               </form>
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-fg/10 pt-4 text-sm">
-                <button type="button" onClick={resendCode} className="font-semibold text-accent hover:underline">
-                  Send a new code
+                <button type="button" onClick={resendCode} disabled={timer.wait > 0} className="font-semibold text-accent hover:underline disabled:opacity-60 disabled:no-underline">
+                  {timer.wait > 0 ? `Send a new code (${timer.wait}s)` : "Send a new code"}
                 </button>
-                <button type="button" onClick={() => setPending(null)} className="border-b border-accent pb-1 font-semibold text-fg">
+                <button type="button" onClick={() => { timer.clear(); setPending(null); }} className="border-b border-accent pb-1 font-semibold text-fg">
                   Change email
                 </button>
               </div>

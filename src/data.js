@@ -105,6 +105,13 @@ export const registrar = {
   phone: "(02) 8330-4883 / (02) 8330-3620",
 };
 
+// Data Protection Officer shown in the Data Privacy Notice
+// fill in the name and email once the school confirms its DPO, the notice falls back to the Registrar email
+export const dpo = {
+  name: "",
+  email: "",
+};
+
 // shown on homepage and Help page
 export const contactRows = [
   ["Address", registrar.address],

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useScrollLock } from "../../lib/useScrollLock.js";
-import { registrar } from "../../data.js";
+import { registrar, dpo } from "../../data.js";
 
 // Data Privacy Act notice and consent text
-// school's DPO should check the wording
+// retention periods below are the system's proposed policy, the school's DPO confirms them (see dpo in data.js)
 const sections = [
   {
     title: "What we collect",
@@ -19,13 +19,34 @@ const sections = [
     body: "Only authorized Registrar's Office staff and the school personnel who need it to process your request. We do not sell your information. We share it with outside parties only when you ask us to, or when the law requires it.",
   },
   {
-    title: "How we protect and keep it",
-    body: "We use reasonable organizational, physical and technical safeguards. We keep your information only as long as needed for your request and for the retention period set by school policy and applicable law, then securely dispose of it.",
+    title: "How we protect it",
+    body: "Your data is encrypted in transit (HTTPS/TLS) and at rest (AES-256) by our database and file storage provider. Uploaded files are kept in a private storage area and can only be opened through short-lived links (about 2 minutes) for people allowed to see that request. Every table is protected by row-level access rules, passwords are stored as hashes and never in plain text, and status changes and deletions record who made them and when.",
   },
   {
     title: "Your rights",
     body: "Under the Data Privacy Act you have the right to be informed, to access, to object, to correct, to erase or block, to data portability, to claim damages, and to file a complaint with the National Privacy Commission (privacy.gov.ph). You may withdraw your consent at any time; this may mean we can no longer process your request.",
   },
+];
+
+// how long each kind of data is kept
+const retention = [
+  ["Request details and status history", "5 years after the request is completed or cancelled"],
+  ["Uploaded files (ID, authorization letter, payment receipts)", "1 year after the request is completed or cancelled"],
+  ["Request messages (chat)", "1 year after the request is completed or cancelled"],
+  ["Account and profile", "While your account is active; deleted on request or after 3 years of no sign-in, unless records must be kept by law"],
+  ["Items in the recycle bin", "Held until a superadmin deletes them for good; the Registrar's Office cannot restore them after they are purged"],
+];
+
+// who can do what
+const roles = ["Student / Alumni", "Registrar staff", "Superadmin"];
+const access = [
+  ["File, view and cancel own requests; upload files; chat; give feedback", [true, false, false]],
+  ["View and process all requests; send payment details; verify receipts", [false, true, true]],
+  ["Message other registrar staff", [false, true, true]],
+  ["Manage document, purpose and payment options; edit Help", [false, true, true]],
+  ["Create and manage requester accounts", [false, true, true]],
+  ["Create, change or remove registrar staff accounts", [false, false, true]],
+  ["Delete items forever and see the deletion records", [false, false, true]],
 ];
 
 export function PrivacyModal({ open, onClose }) {
@@ -67,9 +88,59 @@ export function PrivacyModal({ open, onClose }) {
             </div>
           ))}
           <div>
-            <h3 className="font-semibold text-fg">Questions or concerns</h3>
+            <h3 className="font-semibold text-fg">How long we keep it</h3>
             <p className="mt-1">
-              Contact the school's Data Protection Officer or the Registrar's Office at {registrar.email}.
+              We keep your information only as long as needed for your request and as the law and school policy require.
+              After the period below, it is securely deleted.
+            </p>
+            <dl className="mt-3 divide-y divide-fg/10 rounded-2xl border border-fg/15">
+              {retention.map(([what, how]) => (
+                <div key={what} className="grid gap-1 p-3 sm:grid-cols-[1fr_1.2fr] sm:gap-4">
+                  <dt className="font-medium text-fg">{what}</dt>
+                  <dd>{how}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div>
+            <h3 className="font-semibold text-fg">Who can access what</h3>
+            <p className="mt-1">Access depends on your role. Nobody can change their own role from the website.</p>
+            <div className="mt-3 overflow-x-auto rounded-2xl border border-fg/15">
+              <table className="w-full min-w-[34rem] text-left text-xs">
+                <caption className="sr-only">Access by role</caption>
+                <thead>
+                  <tr className="border-b border-fg/15 text-fg">
+                    <th scope="col" className="p-3 font-semibold">Action</th>
+                    {roles.map((r) => (
+                      <th key={r} scope="col" className="p-3 text-center font-semibold">{r}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-fg/10">
+                  {access.map(([what, allowed]) => (
+                    <tr key={what}>
+                      <th scope="row" className="p-3 font-normal">{what}</th>
+                      {allowed.map((ok, i) => (
+                        <td key={roles[i]} className="p-3 text-center">
+                          <span aria-hidden="true">{ok ? "\u2713" : "\u2014"}</span>
+                          <span className="sr-only">{ok ? "Allowed" : "Not allowed"}</span>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 className="font-semibold text-fg">Data Protection Officer</h3>
+            <p className="mt-1">
+              {dpo.name ? <>{dpo.name}, </> : "The school's Data Protection Officer, "}
+              College of St. Catherine Quezon City. For questions, concerns or to use your rights, email{" "}
+              <a className="font-semibold text-accent underline-offset-2 hover:underline" href={`mailto:${dpo.email || registrar.email}`}>
+                {dpo.email || registrar.email}
+              </a>
+              .
             </p>
           </div>
           <div>

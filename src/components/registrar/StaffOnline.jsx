@@ -4,19 +4,17 @@ import { errorText } from "./requestsApi.js";
 import { formatWhen } from "./recycleStore.js";
 import { useDraft } from "../../lib/useDraft.js";
 import StaffMessageDialog, { useStaffUnread } from "./StaffMessageDialog.jsx";
-import { getWorkspace } from "../superadmin/workspace.js";
 import StatusFilter from "../shared/StatusFilter.jsx";
 import { usePaged, Pager } from "../shared/Pager.jsx";
 
-// choices for the dropdown, only superadmins see it
+// choices for the dropdown, registrar staff and superadmins both see it
 const FILTERS = [
   { id: "all", label: "All accounts" },
   { id: "staff", label: "Registrars only" },
   { id: "superadmin", label: "Superadmins only" },
 ];
 
-// who is online
-// registrar staff only see the superadmins, superadmins see the registrar staff and the other superadmins
+// who is online: the other registrar staff and the superadmins
 // (the server decides who is listed, see staff_online in the database)
 // rows is null while loading
 export function useOnlineStaff() {
@@ -46,11 +44,10 @@ export default function StaffOnline({ rows, error }) {
   // person whose chat is open. kept after refresh
   const [chatId, setChatId] = useDraft("staff-chat-open", "");
   const chatWith = rows?.find((s) => s.id === chatId) || null;
-  const isSuper = getWorkspace().isSuper;
   // which accounts to list. kept after refresh
   const [filter, setFilter] = useDraft("online-filter", "all");
   const picked = FILTERS.some((f) => f.id === filter) ? filter : "all";
-  const byRole = rows && isSuper && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
+  const byRole = rows && picked !== "all" ? rows.filter((s) => s.role === picked) : rows;
   // search by name or email. kept after refresh
   const [query, setQuery] = useDraft("online-search", "");
   const q = query.trim().toLowerCase();
@@ -62,7 +59,7 @@ export default function StaffOnline({ rows, error }) {
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Superadmins"}</p>
+          <p className="eyebrow !text-[11px]">Registrar staff and superadmins</p>
           <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
         </div>
         {rows && rows.length > 0 && (
@@ -80,7 +77,7 @@ export default function StaffOnline({ rows, error }) {
                 className="glass w-full rounded-full border border-fg/20 px-5 py-3 text-sm font-semibold text-fg outline-none transition placeholder:font-normal placeholder:text-fg/45 hover:border-fg/45 focus:ring-2 focus:ring-accent/40"
               />
             </div>
-            {isSuper && (
+            {(
               <StatusFilter id="online-filter" label="Show registrars or superadmins" filters={FILTERS} value={picked} onChange={setFilter} count={countOf} width="sm:w-64" />
             )}
           </div>
@@ -91,7 +88,7 @@ export default function StaffOnline({ rows, error }) {
         !error && <p className="mt-6 text-sm text-fg/65" role="status">Loading…</p>
       ) : rows.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
-          {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no superadmin accounts yet."}
+          There are no other registrar staff or superadmin accounts yet.
         </p>
       ) : shown.length === 0 && q ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
@@ -99,7 +96,7 @@ export default function StaffOnline({ rows, error }) {
         </p>
       ) : shown.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
-          {isSuper && picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
+          {picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
         </p>
       ) : (
         <>

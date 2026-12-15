@@ -15,8 +15,9 @@ const FILTERS = [
   { id: "superadmin", label: "Superadmins only" },
 ];
 
-// other registrar staff and if they are online
-// superadmins also see the other superadmins (the server decides who is listed)
+// who is online
+// registrar staff only see the superadmins, superadmins see the registrar staff and the other superadmins
+// (the server decides who is listed, see staff_online in the database)
 // rows is null while loading
 export function useOnlineStaff() {
   const [state, setState] = useState({ rows: null, error: "" });
@@ -61,7 +62,7 @@ export default function StaffOnline({ rows, error }) {
     <section className="glass rounded-[2rem] p-4 min-[420px]:p-6 sm:p-8" aria-labelledby="online-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Registrar staff"}</p>
+          <p className="eyebrow !text-[11px]">{isSuper ? "Registrar staff and superadmins" : "Superadmins"}</p>
           <h2 id="online-title" className="mt-2 font-display text-3xl font-semibold">Who’s online</h2>
         </div>
         {rows && rows.length > 0 && (
@@ -90,7 +91,7 @@ export default function StaffOnline({ rows, error }) {
         !error && <p className="mt-6 text-sm text-fg/65" role="status">Loading…</p>
       ) : rows.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
-          {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no other registrar staff accounts yet."}
+          {isSuper ? "There are no other registrar staff or superadmin accounts yet." : "There are no superadmin accounts yet."}
         </p>
       ) : shown.length === 0 && q ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
@@ -98,7 +99,7 @@ export default function StaffOnline({ rows, error }) {
         </p>
       ) : shown.length === 0 ? (
         <p className="mt-6 text-sm text-fg/65" role="status">
-          {picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
+          {isSuper && picked === "staff" ? "There are no other registrar staff accounts yet." : "There are no other superadmin accounts yet."}
         </p>
       ) : (
         <>
@@ -111,7 +112,7 @@ export default function StaffOnline({ rows, error }) {
               <div className="min-w-0">
                 <p className="font-semibold">
                   {s.name}
-                  {isSuper && s.role && (
+                  {s.role && (
                     <span className="ml-2 rounded-full bg-fg/10 px-2.5 py-0.5 align-middle text-xs font-semibold text-fg/70">
                       {s.role === "superadmin" ? "Superadmin" : "Registrar"}
                     </span>
